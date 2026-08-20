@@ -38,6 +38,8 @@ import { codeHighlighter } from "./highlighter";
 import { HrLayoutAttributes } from "./hr";
 import { IMAGE_ALIGN_ATTR, IMAGE_WIDTH_ATTR, parseImageAlign, parseImageWidth } from "./image";
 import { Mention } from "./mention";
+import { TableSelectionMarks } from "./table-selection";
+import { ProseTableView, TableStyleAttributes } from "./table-style";
 import { LINK_REL, safeHref } from "./url";
 
 /** The class the `Selection` extension paints on text that stays "selected" while the editor is
@@ -232,7 +234,31 @@ export function buildExtensions(options: ExtensionSetOptions): Extensions {
     // the table in its own `TableView` div, and an affordance we do not paint is worse than one we do
     // not offer — the same reason the gapcursor's CSS is ours rather than imported. Column widths
     // still round-trip through the `<colgroup>`.
-    TableKit.configure({ table: { resizable: false } }),
+    //
+    // **The node view is REPLACED, not removed, and that pair is load-bearing.** `resizable: false`
+    // does not mean "no node view": `Table.addNodeView()` returns `null` only when `isResizable ||
+    // !View`, and `View` defaults to `TableView` — so turning resizing off *installs* one, and that
+    // class applies the node's attributes in its constructor only. See `ProseTableView`, which
+    // declines the in-place update when the table's own markup changed and hands everything else to
+    // upstream so the `<colgroup>` keeps tracking `colwidth`.
+    TableKit.configure({ table: { resizable: false, View: ProseTableView } }),
+    // What the table selection LOOKS like — the caret's cell, and the four edges of a selected
+    // rectangle, as decorations `prose.ts` paints. Always mounted (the extension set's length must not
+    // change with a prop) and inert outside a table; see `table-selection.ts`.
+    TableSelectionMarks,
+    /**
+     * The table's LOOK — treatment on the table, fill and vertical alignment on every cell, plus the
+     * `colwidth` writer that makes the three width steps reachable (`table-style.ts`).
+     *
+     * A global-attribute extension for the same reason `HrLayoutAttributes` below is one: an
+     * attribute is a schema field, and `TableKit.configure()` sets OPTIONS. Mounting it separately
+     * also keeps `TableKit` the single bundled table import this file documents.
+     *
+     * Always mounted, never behind a prop — the third time this file makes that call and the same
+     * reason each time: a document that ARRIVES with a striped table must parse in every editor, and
+     * a set whose LENGTH tracks a prop is a schema swapped under a live document (invariant 5).
+     */
+    TableStyleAttributes,
 
     /* ---------------------------------------------------------------- phase 5 · Tier 3 */
 
@@ -276,9 +302,12 @@ export function buildExtensions(options: ExtensionSetOptions): Extensions {
      * and refuses silently.
      *
      * It sits at the END of the array rather than beside its StarterKit siblings so it reads next
-     * to the two marks it makes room for; ProseMirror's mark ORDER in a schema affects only the
-     * serialization nesting, which nothing here depends on (see the `.jz-color *` note in
-     * `theme.css`).
+     * to the two marks it makes room for. **Array position is not the rank, though, and the rank is
+     * load-bearing**: Tiptap orders the schema by `priority`, and a mark's rank decides which element
+     * ends up outermost — which decides how many elements one marked range serializes to, which the
+     * two gradient paints depend on. Both colour marks therefore declare a priority of their own; the
+     * reasoning is written out at `COLOR_MARK_PRIORITY` in `color.ts`. (This clause used to say the
+     * ordering "affects only the serialization nesting, which nothing here depends on" — it did.)
      */
     Code.extend({ excludes: CODE_EXCLUDES.join(" ") }),
     /**

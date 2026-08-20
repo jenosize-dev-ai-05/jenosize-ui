@@ -14,18 +14,27 @@
  * Internal — `RichTextEditor` is Tier A and ships no public parts.
  */
 import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
   BetweenHorizontalEndIcon,
   BetweenHorizontalStartIcon,
   BetweenVerticalEndIcon,
   BetweenVerticalStartIcon,
   Columns3Icon,
+  MinusIcon,
+  MoveIcon,
   PanelLeftIcon,
   PanelTopIcon,
+  PlusIcon,
   Rows3Icon,
   TableCellsMergeIcon,
   TableCellsSplitIcon,
   Trash2Icon,
 } from "../icons/core";
+
+import { canMoveColumn, canMoveRow, moveColumn, moveRow } from "./table-move";
 
 import type { Editor, ProseMirrorNode } from "./engine";
 import type { StringLabelKey } from "./tools";
@@ -122,8 +131,8 @@ export interface TableOp {
   closes?: boolean;
 }
 
-/** The four bands the ops fall into. Declaration order below IS the render order in both surfaces. */
-export type TableOpGroup = "insert" | "delete" | "cell" | "header" | "table";
+/** The bands the ops fall into. Declaration order below IS the render order in both surfaces. */
+export type TableOpGroup = "insert" | "delete" | "move" | "cell" | "header" | "table";
 
 /**
  * Every op, in render order.
@@ -197,6 +206,51 @@ export const TABLE_OPS: readonly TableOp[] = [
     run: (e) => void e.commands.deleteColumn(),
     can: (e) => e.can().deleteColumn() && (tableShape(e)?.columns ?? 0) > 1,
   },
+  /**
+   * **Reordering — the one axis prosemirror-tables does not ship a command for.**
+   *
+   * Add, delete, merge, split and the header toggles are all one call into the package; changing the
+   * ORDER of what is already there is not offered at all, so before these four the only way to move a
+   * row up was to add one above it, retype it, and delete the original. `table-move.ts` writes the
+   * transform; its `can` half is what greys the first row's "up" instead of leaving it live and
+   * inert, and it also refuses a table carrying a merged cell (the reasoning is in that file).
+   *
+   * Plain arrows rather than a `move-*` mark: the label already says what is moving, so the glyph only
+   * has to say which WAY — and Lucide's `MoveVertical`/`MoveHorizontal` are double-headed, i.e. they
+   * say "this axis" where the row needs "this direction".
+   */
+  {
+    key: "moveRowUp",
+    label: "tableMoveRowUp",
+    icon: ArrowUpIcon,
+    group: "move",
+    run: (e) => void moveRow(e, -1),
+    can: (e) => canMoveRow(e, -1),
+  },
+  {
+    key: "moveRowDown",
+    label: "tableMoveRowDown",
+    icon: ArrowDownIcon,
+    group: "move",
+    run: (e) => void moveRow(e, 1),
+    can: (e) => canMoveRow(e, 1),
+  },
+  {
+    key: "moveColumnLeft",
+    label: "tableMoveColumnLeft",
+    icon: ArrowLeftIcon,
+    group: "move",
+    run: (e) => void moveColumn(e, -1),
+    can: (e) => canMoveColumn(e, -1),
+  },
+  {
+    key: "moveColumnRight",
+    label: "tableMoveColumnRight",
+    icon: ArrowRightIcon,
+    group: "move",
+    run: (e) => void moveColumn(e, 1),
+    can: (e) => canMoveColumn(e, 1),
+  },
   {
     key: "mergeCells",
     label: "tableMergeCells",
@@ -240,6 +294,75 @@ export const TABLE_OPS: readonly TableOp[] = [
     closes: true,
   },
 ];
+
+/* --------------------------------------------------------------- level 1: the groups */
+
+/**
+ * One group — **level 1 of the table menu**, and the trigger it becomes on the floating strip.
+ *
+ * The menu is two levels: a group row here, its ops behind it. That replaced a flat list of eleven
+ * (the popover) and a flat strip of eleven (the floating one), both of which asked the reader to scan
+ * every op to find the axis they were after; a group names the axis pair once.
+ *
+ * **Membership and order are DERIVED from {@link TABLE_OPS}, never restated** — {@link TABLE_MENU_GROUPS}
+ * walks that one table, so an op added there appears in its group with nothing else edited. The only
+ * things declared per group are the two facts the op list cannot answer: what the group is CALLED and
+ * which single glyph stands for it when the strip has no room for a word.
+ */
+export interface TableOpGroupSpec {
+  group: TableOpGroup;
+  /** Key into the label table — the group's own name. It names the AXIS PAIR ("Insert row or column"),
+   *  because a submenu row and a strip tooltip are both read with nothing beside them. */
+  label: StringLabelKey;
+  /** The one glyph that stands for the whole group. From `../icons/core`, same rule as an op's. */
+  icon: IconComponent;
+  /** True when EVERY op in the group is destructive, so the group's own trigger may paint as one —
+   *  DERIVED from the ops rather than declared, because a group that gains a neutral op must stop
+   *  being red and nobody would remember to unset a flag. */
+  destructive: boolean;
+  /** The group's ops, in `TABLE_OPS` order — level 2. */
+  ops: readonly TableOp[];
+}
+
+/** The two per-group facts the op table cannot derive. `table` is deliberately absent: its single op
+ *  (delete the table) is a TOP-LEVEL row rather than a submenu of one — see {@link TABLE_STANDALONE_OPS}. */
+const GROUP_META: Record<Exclude<TableOpGroup, "table">, { label: StringLabelKey; icon: IconComponent }> = {
+  // Plus / minus rather than a table-with-a-row glyph: at 16px the four `between-*` marks the OPS wear
+  // are only distinguishable from each other, not from a distance, and the group trigger has to read
+  // as "add something" / "remove something" at a glance. The colour carries the rest — the delete
+  // group is all-destructive, so its trigger is red (see `destructive` above).
+  insert: { label: "tableGroupInsert", icon: PlusIcon },
+  delete: { label: "tableGroupDelete", icon: MinusIcon },
+  // The four-way `Move` mark, which is the one glyph that says "reorder" without naming an axis — the
+  // members below it each carry their own direction.
+  move: { label: "tableGroupMove", icon: MoveIcon },
+  cell: { label: "tableGroupCells", icon: TableCellsMergeIcon },
+  header: { label: "tableGroupHeader", icon: PanelTopIcon },
+};
+
+/**
+ * The groups, in render order — walked out of {@link TABLE_OPS} so the two can never disagree about
+ * which ops a group holds or where the group sits.
+ *
+ * It relies on the ops being CONTIGUOUS by group in that table, which is the same thing the old
+ * separator rendering relied on (`previous.group !== op.group`); a group split in two places would
+ * render as two submenus with one name, which is visible immediately.
+ */
+export const TABLE_MENU_GROUPS: readonly TableOpGroupSpec[] = (() => {
+  const groups: Array<{ group: Exclude<TableOpGroup, "table">; ops: TableOp[] }> = [];
+  for (const op of TABLE_OPS) {
+    if (op.group === "table") continue;
+    const last = groups.at(-1);
+    if (last && last.group === op.group) last.ops.push(op);
+    else groups.push({ group: op.group, ops: [op] });
+  }
+  return groups.map(({ group, ops }) => ({ group, ...GROUP_META[group], destructive: ops.every((op) => op.destructive === true), ops }));
+})();
+
+/** The ops that are NOT behind a group — today just "delete the table", which owns its own row at the
+ *  top level of the menu and its own button on the strip. A submenu holding one op would cost a second
+ *  click and a hover delay to reach the most final action here. */
+export const TABLE_STANDALONE_OPS: readonly TableOp[] = TABLE_OPS.filter((op) => op.group === "table");
 
 /** Which ops are currently available, plus whether the caret is in a table at all — the ONE shape both
  *  surfaces subscribe to, so a table op cannot be live on one surface and greyed on the other. */

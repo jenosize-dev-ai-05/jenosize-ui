@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { Editor } from "./engine";
 import { buildExtensions } from "./extensions";
-import { readTableFlags, selectedTable, TABLE_OPS, tableFlagsEqual, tableShape } from "./table";
+import { readTableFlags, selectedTable, TABLE_MENU_GROUPS, TABLE_OPS, TABLE_STANDALONE_OPS, tableFlagsEqual, tableShape } from "./table";
 
 /**
  * **Torn down by the registry, not by a call at the end of each test** — the same shape
@@ -190,5 +190,51 @@ describe("tableFlagsEqual", () => {
   it("treats null as its own answer rather than as an empty record", () => {
     expect(tableFlagsEqual(null, null)).toBe(true);
     expect(tableFlagsEqual(null, {})).toBe(false);
+  });
+});
+
+/**
+ * The MENU's level 1 — the thing a second op list would drift from. Every assertion here is about the
+ * DERIVATION rather than about the four names: a group that stopped covering `TABLE_OPS`, or one that
+ * kept a stale destructive tone after gaining a neutral op, is the failure this pins.
+ */
+describe("TABLE_MENU_GROUPS — level 1, derived from the op table", () => {
+  it("covers every op exactly once, between the groups and the standalone ops", () => {
+    const grouped = TABLE_MENU_GROUPS.flatMap((spec) => spec.ops.map((op) => op.key));
+    const standalone = TABLE_STANDALONE_OPS.map((op) => op.key);
+    // Compared as SETS rather than as sorted lists: `toSorted` is past this project's `lib`, and a
+    // hand-sorted copy would only be asserting the sort.
+    expect(new Set([...grouped, ...standalone])).toEqual(new Set(TABLE_OPS.map((op) => op.key)));
+    expect(new Set([...grouped, ...standalone]).size).toBe(TABLE_OPS.length);
+  });
+
+  it("keeps `TABLE_OPS`' own order, inside a group and between groups", () => {
+    const order = TABLE_OPS.map((op) => op.key);
+    const groupedInOrder = TABLE_MENU_GROUPS.flatMap((spec) => spec.ops.map((op) => op.key));
+    expect(groupedInOrder).toEqual(order.filter((key) => groupedInOrder.includes(key)));
+  });
+
+  it("gives each group one name and one glyph, and names no group twice", () => {
+    for (const spec of TABLE_MENU_GROUPS) {
+      expect(typeof spec.label).toBe("string");
+      // `toBeTruthy` and not `toBeTypeOf("function")`: a Lucide icon is a `forwardRef` OBJECT.
+      expect(spec.icon).toBeTruthy();
+      expect(spec.ops.length).toBeGreaterThan(0);
+    }
+    expect(new Set(TABLE_MENU_GROUPS.map((spec) => spec.group)).size).toBe(TABLE_MENU_GROUPS.length);
+  });
+
+  it("derives `destructive` from the ops rather than declaring it — a mixed group is NOT destructive", () => {
+    for (const spec of TABLE_MENU_GROUPS) {
+      expect(spec.destructive).toBe(spec.ops.every((op) => op.destructive === true));
+    }
+    // The one group that IS all-destructive today, named so the derivation has something to prove.
+    expect(TABLE_MENU_GROUPS.find((spec) => spec.group === "delete")?.destructive).toBe(true);
+    expect(TABLE_MENU_GROUPS.find((spec) => spec.group === "insert")?.destructive).toBe(false);
+  });
+
+  it("keeps the single-op group OUT of level 1 — deleting the table is a top-level row", () => {
+    expect(TABLE_MENU_GROUPS.some((spec) => spec.group === "table")).toBe(false);
+    expect(TABLE_STANDALONE_OPS.map((op) => op.key)).toEqual(["deleteTable"]);
   });
 });

@@ -121,35 +121,51 @@ const FIND_MATCH = [
  * the image, the mention and the rule. `prosemirror-tables` ships no stylesheet we import, so without
  * the last rule selecting cells to merge shows nothing at all.
  *
- * **The cell overlay is TRANSLUCENT, and that is not polish.** An absolutely-positioned `::after` on
- * a `position: relative` cell paints ABOVE the cell's content, so an opaque fill there is a sheet
- * over the text: it shipped as `bg-brand-primary` (`brand-50`, no alpha) and a selected row rendered
- * with its words, its collapsed borders and a `<th>`'s own band all hidden underneath it. Upstream
- * `prosemirror-tables` paints the same overlay at `rgba(200,200,255,.4)` for exactly this reason.
- * Painting the CELL's background instead would sit behind the text, but it would have to out-specify
- * `jz-prose`'s `table th` band and would take the borders' paint with it — the overlay is the shape
- * that leaves both alone.
+ * **The table has TWO selection marks, and neither is the flat wash it shipped with.**
  *
- * **`bg-brand-solid` and not `bg-brand-primary`, because ONE alpha has to serve both themes.** The
- * wash role flips ramp ends between them (`brand-50` ⇄ `brand-950`), so any fixed opacity reads as
- * two different weights; `--color-bg-brand-solid` is `brand-600` in light AND dark (`theme.css` only
+ * 1. **The caret's cell wears a ring** (`jz-rte-cell-active`, from `table-selection.ts`). It had no mark
+ *    at all, which was a correctness gap rather than a cosmetic one: every table op is relative to that
+ *    cell — *Add row above* means above THAT row — so the menu that runs them pointed at a cell the user
+ *    could only infer from a caret. A `ring` is a `box-shadow`, so it paints above the cell's own fill
+ *    and BELOW its content: it marks the cell without touching a word of it.
+ * 2. **A selected RECTANGLE wears one 1px ring around the whole range**, painted from the four edge
+ *    classes the same plugin publishes — on an overlay expanded by 1px, so the line lands on the
+ *    table's own hairline exactly as the caret ring does — plus a whisper of tint inside it. `prosemirror-tables` marks every cell
+ *    of the selection with one flat `selectedCell` and nothing else, so a ring drawn per cell would draw
+ *    the interior grid lines too and read as N boxes rather than one range.
+ *
+ * **The wash is `bg-selected` — the library's OWN selected wash, not a brand tint of its own.** It was
+ * `bg-brand-solid/25`, then `/10`, and both were the same mistake at two strengths: a brand-coloured
+ * sheet over a cell whose FILL the author chose shifts that colour's HUE, which is the complaint that
+ * started this. A neutral wash cannot — it moves lightness only. Measured in Chromium against the real
+ * surface (canvas source-over, i.e. the browser's own arithmetic), a red-filled cell under each:
+ *
+ * | wash                 | red cell, light      | selected cell, light | selected cell, dark  |
+ * | -------------------- | -------------------- | -------------------- | -------------------- |
+ * | `bg-brand-solid/10`  | `#fef2f2` → `#f1e2ef`| `#f2eefb` (0.87×)    | `#16121f` (2.31×)    |
+ * | **`bg-selected`**    | `#fef2f2` → `#f7ebeb`| `#f8f8f8` (0.94×)    | `#1b1b1b` (3.61×)    |
+ *
+ * The brand wash pulls a red cell towards purple; `bg-selected` leaves it red. And it is a DECLARED
+ * role rather than an alpha spelled at the call site, which is the difference between a number that was
+ * measured once and one the contrast gate keeps measuring: `check-contrast.mjs` can only take a row
+ * whose both sides are real tokens, and the ring-on-wash pair is now one of its rows.
+ *
+ * `text-primary` reads 16.88:1 light / 16.5:1 dark through it, and the perimeter ring measures 4.67:1 /
+ * 3.47:1 against it — both clear of §1.4.11's 3:1 for a non-text mark, which `focus-ring` was not
+ * (2.91:1 against the old wash).
+ *
+ * **It is still an `::after`, not a `background-color`, and that is load-bearing twice over.** An opaque
+ * fill over the content is a sheet over the text (it shipped that way once: a selected row rendered with
+ * its words, its collapsed borders and a `<th>`'s band all hidden). And painting the CELL's background
+ * instead would have to out-order `jz-prose`'s header band, its zebra stripe and the `.jz-cell` fill
+ * readers — every one of them `:where()` at specificity 0, where source order is the only tie-break
+ * (`theme.css`). An overlay competes with none of them.
+ *
+ * **`bg-brand-solid` and not `bg-brand-primary`, because ONE alpha has to serve both themes.** The wash
+ * role flips ramp ends between them (`brand-50` ⇄ `brand-950`), so any fixed opacity reads as two
+ * different weights; `--color-bg-brand-solid` is `brand-600` in light AND dark (`theme.css` only
  * redefines its `_hover` in the dark block), so the tint is the same colour at the same strength over
  * whatever the cell already is.
- *
- * **`/25` is MEASURED, not picked.** Composited in Chromium against the real surface (canvas
- * source-over, i.e. the browser's own arithmetic) across `.15`/`.2`/`.25`/`.3`:
- *
- * | α    | light             | dark              |
- * | ---- | ----------------- | ----------------- |
- * | .15  | `#ece6f9` · 1.22× | `#1b1528` · 1.12× |
- * | .25  | `#dfd5f5` · 1.40× | `#271d3d` · 1.25× |
- * | .30  | `#d8ccf4` · 1.51× | `#2c2048` · 1.33× |
- *
- * (× is the tinted cell against the idle one.) The floor is the DARK column: `bg-selected`, the
- * library's own neutral selected wash, lands near 1.05× and a hover is quieter still, so anything
- * under ~1.2 there reads as a hover rather than a selection. The ceiling is legibility, and it never
- * binds — `text-primary` through the tint measures 12.8:1 light / 15.1:1 dark, both far above AA, and
- * the cell borders keep their own separation (1.23× / 1.33× against the tint they sit under).
  */
 const SELECTED_NODE = [
   /* **The rule's selected state is a RING WITH CLEARANCE, and it must not touch `--rule`.**
@@ -178,7 +194,44 @@ const SELECTED_NODE = [
   "[&_.ProseMirror_hr.ProseMirror-selectednode]:outline-solid [&_.ProseMirror_hr.ProseMirror-selectednode]:outline-2 [&_.ProseMirror_hr.ProseMirror-selectednode]:outline-offset-2 [&_.ProseMirror_hr.ProseMirror-selectednode]:outline-focus-ring",
   "[&_.ProseMirror_img.ProseMirror-selectednode]:ring-2 [&_.ProseMirror_img.ProseMirror-selectednode]:ring-focus-ring",
   "[&_.ProseMirror_[data-mention].ProseMirror-selectednode]:ring-2 [&_.ProseMirror_[data-mention].ProseMirror-selectednode]:ring-focus-ring",
-  "[&_.ProseMirror_table_.selectedCell]:relative [&_.ProseMirror_table_.selectedCell]:after:pointer-events-none [&_.ProseMirror_table_.selectedCell]:after:absolute [&_.ProseMirror_table_.selectedCell]:after:inset-0 [&_.ProseMirror_table_.selectedCell]:after:bg-brand-solid/25 [&_.ProseMirror_table_.selectedCell]:after:content-['']",
+  /* The caret's cell — **an outline pulled back ONTO the cell's own hairline, not a ring beside it.**
+     A `ring` is a `box-shadow`, and a box-shadow can only sit inside or outside the border box: at
+     `ring-2 ring-inset` (the first version) the cell wore a 2px brand bar with the table's grey 1px
+     line still drawn beside it, which reads as two borders arguing rather than as one cell being
+     marked. An `outline` paints ABOVE the border, and a NEGATIVE offset moves it back over the border
+     box — so `-outline-offset-1` puts a 1px brand line exactly where the grey one is and covers it.
+     One line, the cell's own, in the mark's colour.
+
+     `outline-solid` is load-bearing, not noise: Tailwind v4 paints an outline WIDTH through
+     `--tw-outline-style`, so a width and an offset with no style resolve against `none` and draw
+     nothing at all (the same trap that once left every toolbar button here with no focus ring). */
+  "[&_.ProseMirror_table_.jz-rte-cell-active]:outline-1 [&_.ProseMirror_table_.jz-rte-cell-active]:outline-solid [&_.ProseMirror_table_.jz-rte-cell-active]:-outline-offset-1 [&_.ProseMirror_table_.jz-rte-cell-active]:outline-focus-ring",
+  /* The selected rectangle, in TWO layers per cell, because the wash and the ring want opposite boxes.
+   *
+   * **The ring is the caret cell's trick, per side.** That mark works because an `outline` at
+   * `-outline-offset-1` lands ON the cell's own hairline and covers it; a perimeter cannot use an
+   * outline (there is no per-side outline), so the equivalent is an overlay whose box is EXPANDED by
+   * 1px — `-inset-px` — carrying a 1px border only on the sides that are on the range's edge. Same
+   * weight, same place, same result: one line, the table's own, in the mark's colour.
+   *
+   * Two artefacts of the first version are what this fixes, both visible only at zoom: the border sat
+   * INSIDE the cell (`inset-0` ＋ `border-2`), so a 2px brand bar ran alongside the grey hairline
+   * rather than over it — the same "two borders arguing" the caret ring already learned — and because
+   * each cell's overlay stopped 1px short of its neighbour's, the left and right rails were
+   * INTERRUPTED by a notch at every row boundary.
+   *
+   * **The wash stays at `inset-0`, and must not join the ring's layer.** At `-inset-px` two adjacent
+   * washes overlap by 1px, and a translucent wash counted twice paints a darker line — which would
+   * draw the interior grid of the selection in exactly the colour this design removed. So: `::before`
+   * is the wash (no overlap), `::after` is the ring, and that order is also the paint order — the ring
+   * is drawn last and is never veiled by the wash of the cell it belongs to. */
+  "[&_.ProseMirror_table_.jz-rte-cell-sel]:relative",
+  "[&_.ProseMirror_table_.jz-rte-cell-sel]:before:pointer-events-none [&_.ProseMirror_table_.jz-rte-cell-sel]:before:absolute [&_.ProseMirror_table_.jz-rte-cell-sel]:before:inset-0 [&_.ProseMirror_table_.jz-rte-cell-sel]:before:bg-selected [&_.ProseMirror_table_.jz-rte-cell-sel]:before:content-['']",
+  "[&_.ProseMirror_table_.jz-rte-cell-sel]:after:pointer-events-none [&_.ProseMirror_table_.jz-rte-cell-sel]:after:absolute [&_.ProseMirror_table_.jz-rte-cell-sel]:after:-inset-px [&_.ProseMirror_table_.jz-rte-cell-sel]:after:border-brand-solid [&_.ProseMirror_table_.jz-rte-cell-sel]:after:content-['']",
+  "[&_.ProseMirror_table_.jz-rte-cell-sel-t]:after:border-t",
+  "[&_.ProseMirror_table_.jz-rte-cell-sel-r]:after:border-r",
+  "[&_.ProseMirror_table_.jz-rte-cell-sel-b]:after:border-b",
+  "[&_.ProseMirror_table_.jz-rte-cell-sel-l]:after:border-l",
 ].join(" ");
 
 /**

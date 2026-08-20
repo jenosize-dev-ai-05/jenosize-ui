@@ -76,11 +76,13 @@ import {
   proseMarkValue,
   proseName,
   sameProseColor,
+  type ProseColorSource,
   type ProseColorValue,
   type ResolvedProseColor,
 } from "./color";
 import { useEditorState } from "./engine";
 import { applyHrLayout, HR_NODE, selectedHr } from "./hr";
+import { applyCellFill, CELL_NODES, readTableStyle } from "./table-style";
 
 import type { Editor } from "./engine";
 import type { RICH_TEXT_EDITOR_LABELS } from "./labels";
@@ -136,7 +138,19 @@ export type ColorTarget =
   /** A text mark — `TEXT_COLOR_MARK` or `HIGHLIGHT_MARK`. */
   | { readonly kind: "mark"; readonly mark: string }
   /** The selected horizontal rule's `color` attribute. */
-  | { readonly kind: "hr" };
+  | { readonly kind: "hr" }
+  /**
+   * Every table cell in the current selection, through their `background` attribute.
+   *
+   * The fourth target and the second NODE one, and it is what turned `{ kind: "node"; node: string }`
+   * in `color.ts` into a list plus an attribute name: a fill lives on `tableCell` AND `tableHeader`,
+   * and it is stored under `background` rather than `color`, which on a cell would mean its text.
+   *
+   * It carries no position of its own — unlike `hr`, which names one selected node — because
+   * `setCellAttribute` writes the whole `CellSelection`. That is the capability, not an accident:
+   * drag across a row, press a chip, and the row is filled in one gesture.
+   */
+  | { readonly kind: "cell" };
 
 export interface ColorPopoverProps {
   editor: Editor;
@@ -199,7 +213,19 @@ export function ColorPopover({
 }: ColorPopoverProps) {
   const t = useLabels("colorPicker", COLOR_PICKER_LABELS, undefined);
   const isHighlight = target.kind === "mark" && target.mark === HIGHLIGHT_MARK;
-  const title = isHighlight ? labels.highlight : target.kind === "hr" ? labels.hrColor : labels.textColor;
+  const isCell = target.kind === "cell";
+  /**
+   * Whether this surface paints from the WASH half of the palette (`--color-prose-*-mark`) rather
+   * than the text half.
+   *
+   * A highlight and a cell fill both sit BEHIND body text, so both read the roles already tuned to
+   * keep `text-primary` legible on them in either theme; a text colour and a rule are ink and read
+   * the saturated half. Derived once here rather than asked twice, because the chip's paint and the
+   * picker's seed have to agree — a chip showing the wash while the picker opened on the ink is the
+   * surface lying about what pressing it does.
+   */
+  const wash = isHighlight || isCell;
+  const title = isHighlight ? labels.highlight : target.kind === "hr" ? labels.hrColor : isCell ? labels.tableCellFill : labels.textColor;
   /** Whether a custom colour can be AUTHORED here — the caller's decision, on every target. */
   const canCustom = modes.length > 0;
   /** Whether a gradient can be PAINTED here — the target's own nature, and a different question:
@@ -219,11 +245,16 @@ export function ColorPopover({
    */
   const active = useEditorState({
     editor,
-    // The two targets read from different places — a mark from the caret's stored marks, a rule from
-    // the selected node's attributes — but both answer with the same union, which is what lets one
-    // subscription and one set of chips serve all three tools.
-    selector: ({ editor: instance }) =>
-      instance ? (target.kind === "mark" ? activeProseColor(instance, target.mark) : (selectedHr(instance)?.color ?? null)) : null,
+    // The three targets read from different places — a mark from the caret's stored marks, a rule
+    // from the selected node's attributes, a cell from the one the caret is in — but all of them
+    // answer with the same union, which is what lets ONE subscription and one set of chips serve
+    // every colour tool in this editor.
+    selector: ({ editor: instance }) => {
+      if (!instance) return null;
+      if (target.kind === "mark") return activeProseColor(instance, target.mark);
+      if (target.kind === "cell") return readTableStyle(instance)?.fill ?? null;
+      return selectedHr(instance)?.color ?? null;
+    },
     equalityFn: sameProseColor,
   });
 
@@ -263,6 +294,7 @@ export function ColorPopover({
     (value: ProseColorValue | null) => {
       refocus.current = true;
       if (target.kind === "mark") applyProseColor(editor, target.mark, value);
+      else if (target.kind === "cell") applyCellFill(editor, value);
       else applyHrLayout(editor, { color: value });
       // Closed on every press, including "none" — see the header table.
       onOpenChange(false);
@@ -287,8 +319,8 @@ export function ColorPopover({
   React.useEffect(() => {
     if (!open) return;
     setPane("grid");
-    setDraft(seed(active, isHighlight, editor));
-    setContent(documentProseColors(editor, target.kind === "mark" ? { kind: "mark", mark: target.mark } : { kind: "node", node: HR_NODE }));
+    setDraft(seed(active, wash, editor));
+    setContent(documentProseColors(editor, scanSource(target)));
     // `active` is intentionally NOT a dependency: re-seeding while the panel is open would fight the
     // drag the user is in the middle of. The caret's colour at OPEN time is the whole input.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -304,8 +336,8 @@ export function ColorPopover({
     choose(value);
   };
 
-  const paint = isHighlight ? proseMarkValue : proseColorValue;
-  const swatchLabel = isHighlight ? labels.markSwatch : labels.colorSwatch;
+  const paint = wash ? proseMarkValue : proseColorValue;
+  const swatchLabel = isCell ? labels.cellSwatch : isHighlight ? labels.markSwatch : labels.colorSwatch;
 
   return (
     <Popover
@@ -460,12 +492,23 @@ function chipOutline(value: ProseColorValue, paint: (name: string) => string): s
   return parsed !== null && parsed.kind === "gradient" ? sampleStops(sortStops(parsed.stops), 0.5) : token("border-strong");
 }
 
-/** The caret's colour, as something the picker can edit. Total — every state has a starting value. */
-function seed(active: ProseColorValue | null, isHighlight: boolean, editor: Editor): ColorPickerValue {
+/** The caret's colour, as something the picker can edit. Total — every state has a starting value.
+ *  `wash` rather than `isHighlight`: what decides which role a NAME resolves to is whether the
+ *  surface paints behind text, and a cell fill does. */
+function seed(active: ProseColorValue | null, wash: boolean, editor: Editor): ColorPickerValue {
   if (active === null) return FALLBACK;
   if (active.kind === "solid") return parseCss(active.color) ?? FALLBACK;
   if (active.kind === "gradient") return parseCss(active.gradient) ?? FALLBACK;
   const host = editor.view.dom as HTMLElement;
-  const resolved = resolveCssColor(host, (isHighlight ? proseMarkValue : proseColorValue)(active.name));
+  const resolved = resolveCssColor(host, (wash ? proseMarkValue : proseColorValue)(active.name));
   return resolved === null ? FALLBACK : { kind: "solid", color: resolved };
+}
+
+/** Where the Custom group's "already in the document" third comes from, per target. A table beside
+ *  the union rather than a ternary at the call site: the node targets differ in BOTH halves (which
+ *  node types, which attribute) and a reader should see the pair together. */
+function scanSource(target: ColorTarget): ProseColorSource {
+  if (target.kind === "mark") return { kind: "mark", mark: target.mark };
+  if (target.kind === "cell") return { kind: "node", nodes: CELL_NODES, attribute: "background" };
+  return { kind: "node", nodes: [HR_NODE], attribute: "color" };
 }

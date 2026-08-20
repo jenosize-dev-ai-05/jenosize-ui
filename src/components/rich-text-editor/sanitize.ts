@@ -125,9 +125,25 @@ const ALLOWED_ATTRIBUTES: sanitizeHtml.IOptions["allowedAttributes"] = {
   h4: ["style"],
   h5: ["style"],
   h6: ["style"],
-  // tables: spans are content, and `colwidth` is what makes a resized column round-trip
-  th: ["colspan", "rowspan", "colwidth"],
-  td: ["colspan", "rowspan", "colwidth"],
+  // The table's own treatment — a closed `data-*` set the STYLESHEET is the only interpreter of,
+  // exactly as the divider's texture is. An out-of-set value paints nothing and falls back to the
+  // hairline grid, so the allowlist bounds the ATTRIBUTE and `jz-prose` bounds the values.
+  table: ["data-treatment"],
+  // tables: spans are content, and `colwidth` is what makes a resized column round-trip.
+  //
+  // `data-valign` is the cell's vertical alignment, on the same closed-set terms as `data-treatment`.
+  // `class` + `style` are the cell FILL and nothing else: it stores in the same `jz-cell` cascade a
+  // coloured run stores in, so there is ONE spelling of a stored colour in the document rather than a
+  // second `data-fill` that could disagree with it. `allowedClasses` and `allowedStyles` below are
+  // what bound both.
+  //
+  // Allowing `style` here also lets a cell's own `text-align` survive, which is a fix rather than a
+  // side effect: `@tiptap/extension-table` declares an `align` attribute on both cell types (it is
+  // how a pasted markdown table carries its column alignment) and renders it as an inline style — so
+  // before this line a pasted alignment rendered in the editor and vanished the first time the
+  // document was written. The `*` rule in `allowedStyles` is what bounds it to four values.
+  th: ["colspan", "rowspan", "colwidth", "data-valign", "class", "style"],
+  td: ["colspan", "rowspan", "colwidth", "data-valign", "class", "style"],
   col: ["style", "width"],
   // task list: the node writes `data-type` on the list and `data-checked` on each item
   ul: ["data-type"],
@@ -185,6 +201,10 @@ const ALLOWED_STYLES: sanitizeHtml.IOptions["allowedStyles"] = {
   // and there must not be: a gradient paints through `background-image`, which on a rule is where the
   // TEXTURE lives, so a stored one could never render. Refused here rather than allowed and ignored.
   hr: { "--jz-color": [CSS_COLOR] },
+  // A custom-filled cell. BOTH halves, unlike the rule above: a cell has no texture competing for
+  // `background-image`, so a gradient fill is paintable and is therefore storable.
+  td: { "--jz-cell": [CSS_COLOR], "--jz-cell-gradient": [CSS_GRADIENT] },
+  th: { "--jz-cell": [CSS_COLOR], "--jz-cell-gradient": [CSS_GRADIENT] },
 };
 
 /** Options assembled once — `sanitize-html` deep-merges its defaults per call otherwise. */
@@ -206,6 +226,10 @@ const OPTIONS: sanitizeHtml.IOptions = {
     // `jz-color--gradient`, which `hr.ts` also refuses at parse time. Two boundaries for one rule,
     // deliberately — a document reaches `<RichTextContent>` without ever passing through the editor.
     hr: [/^jz-color(--(?!gradient$)[A-Za-z][\w-]*)?$/],
+    // The cell fill's own base-plus-modifier pair, on the same terms as `span`/`mark` — and with no
+    // gradient refusal, because a cell can paint one.
+    td: [/^jz-cell(--[A-Za-z][\w-]*)?$/],
+    th: [/^jz-cell(--[A-Za-z][\w-]*)?$/],
   },
   allowedSchemes: ["http", "https", "mailto", "tel"],
   // Images are the one place a data URL is tempting; `Image.configure({ allowBase64: false })` already

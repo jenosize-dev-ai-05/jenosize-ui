@@ -137,7 +137,24 @@ export { TextAlign } from "@tiptap/extension-text-align";
 export { Superscript } from "@tiptap/extension-superscript";
 export { Subscript } from "@tiptap/extension-subscript";
 export { Image } from "@tiptap/extension-image";
-export { TableKit } from "@tiptap/extension-table";
+/**
+ * `TableKit` — the four table nodes as one extension.
+ *
+ * `TableView` comes with it, and only so it can be SUBCLASSED (`table-style.ts`). Its `update(node)`
+ * re-runs `updateColumns` and returns `true` for any node of the same type, which is right for the
+ * `<colgroup>` it owns and wrong for everything else: the node's attributes are written onto the
+ * `<table>` in the CONSTRUCTOR only, so an attribute change lands in the document and never reaches
+ * the DOM. Measured — a `data-treatment` toggle left `getHTML()` reading `plain` while the rendered
+ * element still said `striped`, permanently, with nothing thrown anywhere. The subclass declines the
+ * in-place update when the table's own markup changed and lets ProseMirror rebuild; everything else
+ * still goes to upstream, which is what keeps column widths repainting.
+ *
+ * `View: null` was the other candidate and it trades one defect for another: it drops the node view
+ * entirely, so attributes re-render correctly and the `<colgroup>` — built once by `renderHTML` and
+ * outside the table's contentDOM — stops tracking `colwidth` (a column-width change then paints
+ * nothing until the table is rebuilt for some other reason). Only the subclass fixes both.
+ */
+export { TableKit, TableView } from "@tiptap/extension-table";
 
 // `Mark` joins `Node` for the same reason and on the same terms — phase 9's `textColor`/`highlight`
 // are marks we DEFINE (`color.ts`), because the thing being stored is a NAME from our own palette and
@@ -149,8 +166,30 @@ export { Editor, Extension, Mark, mergeAttributes, Node } from "@tiptap/core";
 // `NodeSelection` is what a drag handle picks up: selecting the BLOCK (rather than a text range inside
 // it) is what makes ProseMirror's own drop handler move the whole node and delete it from its old
 // place. Without it the grip would drag the paragraph's text and leave an empty paragraph behind.
-export { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+// `TextSelection` joins them for `table-move.ts`, and for one reason: a row or column move is
+// expressed as ONE `replaceWith` of the whole table node, and a whole-node replace maps every
+// position inside it to the same place — so the caret would stay where it LOOKED while the row it
+// was in travelled. `TextSelection.near(resolve(cellStart))` is what puts it back in the cell the
+// user was typing in. Tiptap's `setTextSelection` cannot do it: the target position is only
+// computable from the rebuilt rows, i.e. from inside the command that builds them.
+export { NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 export { Decoration, DecorationSet } from "@tiptap/pm/view";
+/**
+ * The table's own selection vocabulary — for `table-selection.ts` (what the caret cell and the selected
+ * RECTANGLE are, so both can be painted) and for `TableGrips.tsx` (which builds a whole-row or
+ * whole-column `CellSelection` from a click).
+ *
+ * `prosemirror-tables` is the one engine that has a selection type of its own: a `CellSelection` is a
+ * RECTANGLE, not a range, so neither the caret's cell nor the range's four edges are derivable from
+ * `state.selection.from/to` — `TableMap` is what turns a cell position into `{ left, right, top,
+ * bottom }` grid coordinates and back. Imported here rather than at the call sites because
+ * `engine:check` allows a `prosemirror-*` / `@tiptap/*` import in this file only.
+ *
+ * `TableMap` being available here also removes, later, the reason `table-style.ts` gives for refusing a
+ * MERGED table in its column-width and move ops — that limitation is a missing map, not a missing
+ * design. Not changed in this pass; read that file's header before you take it on.
+ */
+export { CellSelection, TableMap } from "@tiptap/pm/tables";
 /**
  * `closeHistory` — phase 8, and it exists for one reason: **a paste that TRANSFORMS what you pasted
  * has to be undoable in two stages.**
