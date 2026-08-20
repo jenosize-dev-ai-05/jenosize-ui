@@ -48,6 +48,24 @@ import type { CarouselSize } from "./types";
  *  `STRIP_FRAMED_LINE_W`. */
 export const STRIP = "flex h-max items-center";
 
+/**
+ * The RAILED strip — `orientation="vertical"` ＋ `indicatorPlacement="overlay"`, where the pips
+ * stack down the media's right edge instead of across its bottom.
+ *
+ * This is not a taste call, it is a COLLISION. Vertical's arrows are laid out on the cross axis of
+ * the same overlay box the horizontal ones use, so `next` sits bottom-CENTRE — the exact spot the
+ * framed pill is pinned to. The two painted on top of each other at every size (reported
+ * 2026-08-20: the down chevron disappeared under the dot pill), and no inset fixes it, because both
+ * controls legitimately want the end of the axis they travel along. The strip is the one that can
+ * move: an indicator is a POSITION READOUT, so it reads correctly beside the travel as well as
+ * after it, where an arrow that says "down" must sit at the bottom.
+ *
+ * Right rather than left, for the same reason a scrollbar is on the right: it is the edge a
+ * vertical scroll affordance has always occupied, and the left edge is where a caller's own content
+ * starts.
+ */
+export const STRIP_Y = "flex w-max flex-col items-center";
+
 export const STRIP_GAP: Record<CarouselSize, string> = {
   sm: "gap-2",
   md: "gap-3",
@@ -102,6 +120,14 @@ export const STRIP_FRAMED_LINE_W: Record<CarouselSize, string> = {
   lg: "w-44",
 };
 
+/** Its railed twin. Same three numbers on the other axis — a bar strip has to be BOUNDED on the
+ *  axis its segments divide, and on the rail that axis is the height. */
+export const STRIP_FRAMED_LINE_H: Record<CarouselSize, string> = {
+  sm: "h-36",
+  md: "h-40",
+  lg: "h-44",
+};
+
 /** Shared by dot and bar: the box, the hit-area pseudo, and the focus ring. */
 export const PIP =
   "relative cursor-pointer rounded-full transition-colors duration-100 ease-linear " +
@@ -127,6 +153,15 @@ export const BAR_SIZE: Record<CarouselSize, string> = {
   sm: "h-1 flex-1 after:-inset-x-1 after:-inset-y-2.5",
   md: "h-1.5 flex-1 after:-inset-x-1.5 after:-inset-y-2",
   lg: "h-2 flex-1 after:-inset-x-2 after:-inset-y-3",
+};
+
+/** The railed bar — the same geometry with its two axes swapped, because a bar names the axis it
+ *  divides. Leaving `BAR_SIZE` on the rail drew a stack of full-width bars, i.e. a `line` indicator
+ *  that pointed across the travel it was reporting on. The hit-area insets swap with it. */
+export const BAR_SIZE_Y: Record<CarouselSize, string> = {
+  sm: "w-1 flex-1 after:-inset-y-1 after:-inset-x-2.5",
+  md: "w-1.5 flex-1 after:-inset-y-1.5 after:-inset-x-2",
+  lg: "w-2 flex-1 after:-inset-y-2 after:-inset-x-3",
 };
 
 /**

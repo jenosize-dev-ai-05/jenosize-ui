@@ -19,7 +19,8 @@ Slider                              FieldFrame — label (+ required *, tooltip)
      │   │   └─ Slider.Indicator    the fill (one code path for single-thumb and range)
      │   ├─ Slider.Thumb  (Base UI) one per value; wraps a visually-hidden input[type=range]
      │   └─ <span>/<button>         the readout — a SIBLING of the thumb, never a child (see States)
-     └─ <div>                       the mark band: numeric `marks`, the `anchors`, or the `stops` labels
+     └─ <div>                       the mark band: numeric `marks`, the `anchors`, or the `stops`.
+                                    One SLOT per position; `band` decides its occupants (label / tick / both)
 ```
 
 ## Usage
@@ -62,7 +63,7 @@ function Volume() {
   label="Seats"
   step={1}
   anchors={[
-    { value: 0 },
+    { value: 10, label: "10 Users" },
     { value: 150, label: "150 Users" },
     { value: 300, label: "300 Users" },
     { value: 400, label: "400 Users" },
@@ -115,27 +116,28 @@ itself and the thumb rests only on the boundaries — but not its typing.
 
 ### `<Slider>` — shared (`SliderBaseProps`)
 
-| Prop                    | Type                                   | Default        | Description                                                                                                             |
-| ----------------------- | -------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `size`                  | `"sm" \| "md" \| "lg"`                 | `"md"`         | Rail thickness + thumb diameter. See Variants.                                                                          |
-| `orientation`           | `"horizontal" \| "vertical"`           | `"horizontal"` | Which way the track runs. A vertical slider takes its height from `className`.                                          |
-| `valuePosition`         | `"none" \| "bottom" \| "top-floating"` | `"none"`       | Where the value reads. `none` is a real member — a slider whose value is already stated beside it must not repeat it.   |
-| `labels`                | `SliderLabels`                         | `undefined`    | Override this component's own copy (`minimum` / `maximum` / `editValue`). Merges under `<JenosizeUIProvider labels>`.   |
-| `name`                  | `string`                               | `undefined`    | Field name submitted with a form.                                                                                       |
-| `form`                  | `string`                               | `undefined`    | `id` of a `<form>` elsewhere in the document, for a slider rendered outside it.                                         |
-| `aria-label`            | `string`                               | `undefined`    | Accessible name for a slider with no visible `label`. Applied to the thumb (single-thumb only — see Accessibility).     |
-| `aria-labelledby`       | `string`                               | `undefined`    | Accessible name by reference.                                                                                           |
-| `label`                 | `ReactNode`                            | `undefined`    | Visible field label above the track.                                                                                    |
-| `tooltip`               | `string`                               | `undefined`    | Help-circle tooltip after the label (its title line).                                                                   |
-| `tooltipDescription`    | `string`                               | `undefined`    | Secondary line under `tooltip`.                                                                                         |
-| `hint`                  | `ReactNode`                            | `undefined`    | Helper text under the control; hidden while an error shows.                                                             |
-| `required`              | `boolean`                              | `false`        | Appends a `*` after the label.                                                                                          |
-| `hideRequiredIndicator` | `boolean`                              | `false`        | Keeps `required` semantics without the visible `*`.                                                                     |
-| `invalid`               | `boolean`                              | `false`        | Error styling + `aria-invalid`. A non-empty `error` implies it.                                                         |
-| `error`                 | `string`                               | `undefined`    | Error message under the control. Non-empty ⇒ `invalid`, and the `hint` hides.                                           |
-| `disabled`              | `boolean`                              | `false`        | Dims the control and blocks every interaction.                                                                          |
-| `fullWidth`             | `boolean`                              | `true`         | Whether the field column takes `w-full`. To BOUND a slider put a width in `className` (`w-64`), never a flat `min-w-*`. |
-| `className`             | `string`                               | `undefined`    | **Layout/spacing only** (width, height, margin, grid placement), merged via `cn()`; never restyles internals.           |
+| Prop                    | Type                                   | Default        | Description                                                                                                                             |
+| ----------------------- | -------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `size`                  | `"sm" \| "md" \| "lg"`                 | `"md"`         | Rail thickness + thumb diameter. See Variants.                                                                                          |
+| `orientation`           | `"horizontal" \| "vertical"`           | `"horizontal"` | Which way the track runs. A vertical slider takes its height from `className`.                                                          |
+| `valuePosition`         | `"none" \| "bottom" \| "top-floating"` | `"none"`       | Where the value reads. `none` is a real member — a slider whose value is already stated beside it must not repeat it.                   |
+| `band`                  | `"labels" \| "ticks" \| "both"`        | `"labels"`     | What the band under the track shows at each position. `both` draws a tick AND its label; `ticks` suppresses the labels. See _The band_. |
+| `labels`                | `SliderLabels`                         | `undefined`    | Override this component's own copy (`minimum` / `maximum` / `editValue`). Merges under `<JenosizeUIProvider labels>`.                   |
+| `name`                  | `string`                               | `undefined`    | Field name submitted with a form.                                                                                                       |
+| `form`                  | `string`                               | `undefined`    | `id` of a `<form>` elsewhere in the document, for a slider rendered outside it.                                                         |
+| `aria-label`            | `string`                               | `undefined`    | Accessible name for a slider with no visible `label`. Applied to the thumb (single-thumb only — see Accessibility).                     |
+| `aria-labelledby`       | `string`                               | `undefined`    | Accessible name by reference.                                                                                                           |
+| `label`                 | `ReactNode`                            | `undefined`    | Visible field label above the track.                                                                                                    |
+| `tooltip`               | `string`                               | `undefined`    | Help-circle tooltip after the label (its title line).                                                                                   |
+| `tooltipDescription`    | `string`                               | `undefined`    | Secondary line under `tooltip`.                                                                                                         |
+| `hint`                  | `ReactNode`                            | `undefined`    | Helper text under the control; hidden while an error shows.                                                                             |
+| `required`              | `boolean`                              | `false`        | Appends a `*` after the label.                                                                                                          |
+| `hideRequiredIndicator` | `boolean`                              | `false`        | Keeps `required` semantics without the visible `*`.                                                                                     |
+| `invalid`               | `boolean`                              | `false`        | Error styling + `aria-invalid`. A non-empty `error` implies it.                                                                         |
+| `error`                 | `string`                               | `undefined`    | Error message under the control. Non-empty ⇒ `invalid`, and the `hint` hides.                                                           |
+| `disabled`              | `boolean`                              | `false`        | Dims the control and blocks every interaction.                                                                                          |
+| `fullWidth`             | `boolean`                              | `true`         | Whether the field column takes `w-full`. To BOUND a slider put a width in `className` (`w-64`), never a flat `min-w-*`.                 |
+| `className`             | `string`                               | `undefined`    | **Layout/spacing only** (width, height, margin, grid placement), merged via `cn()`; never restyles internals.                           |
 
 ### `<Slider>` — numeric mode (`SliderNumericMode`, both `anchors` and `stops` absent)
 
@@ -188,7 +190,7 @@ stops at 500 rather than skipping it.
 | Prop    | Type        | Default          | Description                                                                                                                                                                                              |
 | ------- | ----------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `value` | `number`    | —                | Where the boundary sits, in the caller's units. A non-ascending or duplicate entry is reported and DROPPED (never sorted — a zero-width band has no position to give).                                   |
-| `label` | `ReactNode` | `undefined`      | Text under the boundary. Omit for a bare notch, exactly as `SliderMark` behaves.                                                                                                                         |
+| `label` | `ReactNode` | `undefined`      | Text under the boundary. Omit for a bare notch, exactly as `SliderMark` behaves — or `band="ticks"` for the whole band.                                                                                  |
 | `step`  | `number`    | top-level `step` | The grid from THIS anchor to the next — "from here, step by X". A step at least as wide as its band leaves only the two boundaries. On the LAST anchor it is reported and ignored: no band starts there. |
 
 ### `<Slider>` — ordinal mode (`SliderStopsMode`, `stops` present)
@@ -207,10 +209,10 @@ stops at 500 rather than skipping it.
 
 ### `SliderMark`
 
-| Prop    | Type        | Default     | Description                                                                  |
-| ------- | ----------- | ----------- | ---------------------------------------------------------------------------- |
-| `value` | `number`    | —           | Where it sits, in `min`…`max` units. Outside that range: dev-warns, skipped. |
-| `label` | `ReactNode` | `undefined` | Text under the tick. Omit for a bare notch.                                  |
+| Prop    | Type        | Default     | Description                                                                        |
+| ------- | ----------- | ----------- | ---------------------------------------------------------------------------------- |
+| `value` | `number`    | —           | Where it sits, in `min`…`max` units. Outside that range: dev-warns, skipped.       |
+| `label` | `ReactNode` | `undefined` | Text under the tick. Omit for a bare notch — or `band="ticks"` for the whole band. |
 
 ### `SliderStop<T extends SliderStopValue>`
 
@@ -226,6 +228,57 @@ stops at 500 rather than skipping it.
 | ------------------ | -------------------- | -------------------------------------------------------------------------------- |
 | `reason`           | `SliderChangeReason` | `"input-change" \| "track-press" \| "drag" \| "keyboard" \| "none"`.             |
 | `activeThumbIndex` | `number`             | Which thumb moved. **Change only** — a commit is a release and reports no index. |
+
+### The band
+
+The row under the track. Its **positions** come from whichever channel this mode has — the `stops`,
+the `anchors`, or numeric `marks` — and **`band` says what each position shows**.
+
+| `band`                 | A position WITH a label | A position with NO label |
+| ---------------------- | ----------------------- | ------------------------ |
+| **`labels`** (default) | its label               | a bare notch             |
+| `ticks`                | a notch                 | a notch                  |
+| `both`                 | a notch AND its label   | a notch                  |
+
+- **`ticks` is the only bare ruler ordinal mode can draw.** A `SliderStop`'s `label` is required, so
+  unlike a `SliderMark` or a `SliderAnchor` it cannot omit its way to a notch. The text is dropped
+  from the BAND only — the readout and `aria-valuetext` still say it.
+- **An END notch at `both` centres on its own label, not on 0 % / 100 %.** The first and last label
+  keep the flush alignment that stops the band overflowing the track, and the notch follows the
+  label. Every interior notch is on its true percentage. This is also the mechanism: at `both` the
+  notch is a CHILD of its label span rather than a percent-positioned sibling, so `left-1/2` resolves
+  against the label's box — which is the only way to centre on text whose width is unknown until
+  layout, with no measurement and no `useLayoutEffect`.
+- **`both` reserves ~10px more height** (the label pads for the notch above it), so the band grows
+  from `h-5` to `h-7.5`. The other two modes hold a constant height whether or not their positions
+  carry text, so toggling `marks` on a live control never jumps the form row.
+- **`band` cannot create a band.** Numeric mode without `marks` has no positions, so anything but
+  `labels` dev-warns and draws nothing.
+
+**The notch mirrors the bar.** It is `bg-quaternary` — the rail's own role — 2px on its thin axis,
+8px long, square-ended, pulled back so it sits ~4px under the rail at `md`. That is a deliberate
+change from the `fg-quaternary` 2px rounded notch that shipped first, on three counts:
+
+- **Colour.** A notch is the scale the bar is drawn on, marked; a darker role read as a second mark
+  standing beside the thing it belongs to. Measured against the page, `bg-quaternary` is **1.26** in
+  light and **1.91** in dark, where `border-secondary` — the hairline edge this library draws
+  everywhere — is 1.26 and 1.31. So a notch at the bar's role is no fainter than every other edge we
+  ship, and in dark it is stronger. (`fg-quaternary` was 2.58 / 2.53: heavier, not a contrast floor.
+  No WCAG minimum applies — the band is `aria-hidden` and every mark's text is already in the thumb's
+  `aria-valuetext`, so the notch is decoration over information announced elsewhere.)
+- **Weight.** 2px, which is what shipped first and what it came back to after being tried at 1px: at
+  the bar's own role a hairline reads as an artefact of the rail rather than as a mark on it.
+- **Square, not `rounded-full`** — a preference at 2px, and the doc says so rather than keeping an
+  expired reason. It was forced at 1px, where a full radius clamps to 0.5px and both caps become
+  subpixel arcs the compositor washes out (an 8px notch reading as 6px with soft tips). At 2px the
+  radius would clamp to a legible 1px, so nothing forces it; square stays because a ruler mark reads
+  as a mark.
+- **Pulled toward the bar.** The band begins where the 24px hit band ends, and the rail is 4/6/8px
+  centred in it, so the band's top edge is already 8–10px clear of the paint the notch marks. Anchored
+  there it read as a detached second row. The pull is 5px, and the 2px of daylight between notch and
+  label is preserved, so the whole stack tightens rather than the two spreading apart. The overshoot
+  paints in the control's empty lower dead zone, and the band is `pointer-events-none` so it cannot
+  take a press meant for the track.
 
 ## Variants
 
@@ -259,7 +312,7 @@ Two axes: **size** and **orientation**. There is no colour axis — the fill is 
 
 ## Tokens used
 
-- `--color-bg-quaternary` — the rail
+- `--color-bg-quaternary` — the rail, **and the notch that marks its scale**. One role, because a notch IS the bar, marked — see _The band_.
 - `--color-bg-brand-solid` — the fill
 - `--color-slider-handle-bg` — thumb disc (component token; `bg-primary` in light, `brand-500` in dark)
 - `--color-slider-handle-border` — thumb inset ring (component token; `bg-brand-solid` in light, `bg-primary` in dark)
@@ -301,10 +354,12 @@ Two axes: **size** and **orientation**. There is no colour axis — the fill is 
 - **No `minStepsBetweenValues` in anchored mode.** Base UI enforces it as `step * minStepsBetweenValues` in the INTERNAL band units that mode runs on, so one declared gap would be a different value gap in every band — a guarantee that means something else depending on where the thumbs are. Enforcing it in the caller's units is a real feature and is not this one; the type refuses it rather than accepting a prop that would quietly lie.
 - **No left-end prop, and no `marks`, in anchored mode.** The first anchor is the minimum and carries a `label` like any other, so there is nothing a `minLabel` would add; and the anchors ARE the band, so a second channel into the same slots has nothing to say.
 - **ONE formatting prop, and it is a function.** `format` shipped briefly as an `Intl.NumberFormatOptions` bag beside a `formatValue` function, with the function winning — i.e. two props answering one question with a documented priority chain, which AGENTS §4 says to collapse. The chain also hid a real defect: the bag was forwarded to Base UI (which derives `aria-valuetext` from it) and the function was not, so the _more_ expressive prop silently desynced the visible readout from the announcement (measured: `aria-valuetext: null` against a visible `7 seats`). One prop feeding one readout function — now also `getAriaValueText`, unconditionally — is what makes them unable to drift. **The accepted cost:** an `Intl` bag is locale-aware declaratively and a hand-written function is not, so a currency scale writes the `Intl.NumberFormat` call itself. Only overriding callers pay it — the default readout is still locale-grouped.
-- **One label band, so one prop feeds it.** There is no `endLabels`: `marks="ends"` is a member of the `marks` vocabulary, and in ordinal mode the band IS the stops, in anchored mode the anchors.
+- **One label band, so one prop feeds it.** There is no `endLabels`: `marks="ends"` is a member of the `marks` vocabulary, and in ordinal mode the band IS the stops, in anchored mode the anchors. `band` is not a second channel into it — it says what the ONE band shows, never where its positions are, which is why it warns rather than invents a scale when numeric mode has no `marks`.
+- **`band` is a union, not two booleans.** `showTicks` + `showLabels` can express the contradiction of neither, so the component would ship a dev-warn to police a state the type invented (AGENTS §4). As members, "notches only" gets the name `ticks` and the default is a real member.
 - **No `thumbAlignment` / `thumbCollisionBehavior` passthrough.** Alignment stays Base UI's `"center"` (which the readout's `-translate-x-1/2` positioning assumes) and collision stays `"push"`. Both are one-line additions later; adding them now is surface with no story behind it.
 - **No colour or arbitrary style prop, no polymorphic `as`/`render`.** The fill is `bg-brand-solid`.
-- **No per-mark styling** and no tick on a labelled mark — a mark's band slot has one occupant.
+- **No per-mark styling.** A mark carries a value and a label; the paint is the component's. `band` is the one axis over it, and it is the BAND's, not the mark's — the notches are a scale, and a scale whose marks disagree about their own drawing is not one.
+  _(This REPLACES "no tick on a labelled mark — a mark's band slot has one occupant". The slot still has one OCCUPANT PER `band` mode; what changed is that `both` makes the occupant a tick-and-label pair rather than a choice between them. Ordinal mode is why: a `SliderStop`'s `label` is required, so before `band` a stop could never draw a notch at all — the ruler under a pricing ladder was unreachable.)_
 - **No merged range bubble** in v1 (see States).
 - **Seamless: no.** A slider is a full-width field row with its own label, hint and 24px hit band — it has no box to strip and nothing about it fits inside an `<Input>` add-on slot. See `docs/seamless-policy.md`.
 - **`className` is layout-only** — width, height, margin, placement. It cannot restyle the rail, fill, thumb or bubble.
@@ -320,4 +375,6 @@ Two axes: **size** and **orientation**. There is no colour axis — the fill is 
 - ❌ Don't give the column a flat `min-w-*` — a flex item's `min-width: auto` already floors it at min-content, and an explicit `min-width` REPLACES that floor.
 - ❌ Don't use a slider where the exact value matters and the range is wide — that is `NumberInput`. A slider is for approximation, or for a small closed set.
 - ❌ Don't set `marks` and `valuePosition="bottom"` expecting two separate rows to be tight; the band drops below the readout, which is intentional but costs vertical space.
+- ✅ Reach for `band="both"` where the labels ARE the scale and a reader has to map one to a position — a pricing ladder, a tier filter. It costs ~10px of height: the label reserves the notch above it.
+- ❌ Don't expect an END notch at `band="both"` to sit at the exact 0 % / 100 %. The first and last label stay flush so the band never overflows the track, and the notch centres on ITS OWN LABEL — every interior one is on its true percentage.
 - ❌ Don't reach for the Base UI parts — they are intentionally not exported.

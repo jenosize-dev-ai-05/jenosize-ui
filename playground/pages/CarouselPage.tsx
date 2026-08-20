@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Carousel,
+  cn,
   type CarouselAlign,
   type CarouselArrows,
   type CarouselAspect,
@@ -65,12 +66,57 @@ const heroItems = STORY_SLIDES.map((s, i) => ({
   content: <Tile index={i} label={s.label} />,
 }));
 
+/* The kitchen sink gets its OWN list, and the length is arithmetic rather than taste.
+ *
+ * With `containScroll: "trimSnaps"` the snaps sit at slide 0, `step`, `2 x step` … with the last one
+ * clamped to the end of the track — and **`align` only has anything to say at a snap that is neither
+ * of those two ends**. Four slides (what `heroItems` carries) gives `perView: 2` and `perView: 3`
+ * exactly two snaps each, BOTH clamped, so flipping `align` to `center` moved nothing on screen at
+ * the two settings where centring is the whole point, and the control read as broken. Seven is the
+ * first length that buys an interior snap at every `perView` the control offers — measured with
+ * `step` following `perView`: 7 snaps / 5 interior at `perView: 1`, 4 / 2 at `2`, 3 / 1 at `3`, and
+ * 33px of ink on each edge at every one of them. Six is not enough: at `perView: 3` its second snap
+ * IS max-scroll, so there is still nothing between the two clamped ends.
+ *
+ * Its own const rather than three more `STORY_SLIDES`, because `heroItems` also feeds the hero
+ * banner, the autoplay demo, the vertical feed and every `MiniCarousel` — none of which asked to get
+ * longer, and all of which are pixel-gated. */
+const SINK_SLIDES = [
+  { value: "launch", label: "Launch week" },
+  { value: "hiring", label: "We're hiring" },
+  { value: "report", label: "Annual report" },
+  { value: "roadmap", label: "2027 roadmap" },
+  { value: "offsite", label: "Team offsite" },
+  { value: "awards", label: "Design awards" },
+  { value: "recap", label: "Quarter recap" },
+] as const;
+
+const sinkItems = SINK_SLIDES.map((s, i) => ({
+  value: s.value,
+  content: <Tile index={i} label={s.label} />,
+}));
+
 const PRODUCTS = [
   { value: "p1", name: "Ceramic mug", price: "฿420" },
   { value: "p2", name: "Linen apron", price: "฿890" },
   { value: "p3", name: "Cast pan", price: "฿2,400" },
   { value: "p4", name: "Oak board", price: "฿1,150" },
   { value: "p5", name: "Copper kettle", price: "฿3,200" },
+] as const;
+
+/* Its own list rather than a sixth `PRODUCTS` entry, so the Card rail above — and its pixel
+ * baseline — is untouched. Six is the minimum the symmetric-peek story needs, and the reason is
+ * arithmetic: at `perView: 3, step: 1` six slides give FOUR snaps, so two of them are interior.
+ * `PRODUCTS`' five give three, with a single interior snap, which reads as an accident rather than
+ * the rule. Gradient tiles rather than `<Card>`s because the whole subject is a 20px sliver: a white
+ * card's sliver against a white page is the thing the story is trying to show, unshown. */
+const DESTINATIONS = [
+  { value: "bkk", label: "Bangkok" },
+  { value: "cnx", label: "Chiang Mai" },
+  { value: "hkt", label: "Phuket" },
+  { value: "krb", label: "Krabi" },
+  { value: "udn", label: "Udon Thani" },
+  { value: "hdy", label: "Hat Yai" },
 ] as const;
 
 const QUOTES = [
@@ -83,13 +129,21 @@ const QUOTES = [
 
 const ARROWS: readonly CarouselArrows[] = ["overlay", "outside", "below", "none"];
 const INDICATORS: readonly CarouselIndicator[] = ["dot", "line", "none"];
-const PLACEMENTS: readonly CarouselIndicatorPlacement[] = ["below", "overlay"];
+const PLACEMENTS: readonly CarouselIndicatorPlacement[] = ["outside", "overlay"];
 const SIZES: readonly CarouselSize[] = ["sm", "md", "lg"];
 const ALIGNS: readonly CarouselAlign[] = ["start", "center", "end"];
 const DRAGS: readonly CarouselDrag[] = ["snap", "free", "none"];
 const EFFECTS: readonly CarouselEffect[] = ["none", "fade", "scale"];
 const ASPECTS: readonly CarouselAspect[] = ["auto", "square", "video", "banner", "wide", "portrait"];
 const ORIENTATIONS: readonly CarouselOrientation[] = ["horizontal", "vertical"];
+/* `step` defaults to `perView`, and that default needed a NAME rather than being the unspellable
+   absence of a choice (AGENTS §4 — the "neither" state gets a real member). `auto` IS "follow
+   perView"; picking a number states it outright. Without this control the sink could not reach the
+   one multi-slide config that actually ships — a rail advancing one card at a time, which is what
+   the Card rail story uses — and `step` is also what decides how many snaps exist, so it was the
+   hidden half of every "align does nothing" surprise. */
+const STEPS = ["auto", "1", "2", "3"] as const;
+type SinkStep = (typeof STEPS)[number];
 
 interface SinkState {
   arrows: CarouselArrows;
@@ -103,6 +157,7 @@ interface SinkState {
   orientation: CarouselOrientation;
   loop: boolean;
   perView: number;
+  step: SinkStep;
   peek: boolean;
 }
 
@@ -111,15 +166,18 @@ function buildSinkCode(s: SinkState): string {
     `<Carousel`,
     `  aria-label="Featured stories"`,
     `  items={[`,
-    `    { value: "launch", content: <img src="/launch.jpg" alt="Launch week" /> },`,
-    `    { value: "hiring", content: <img src="/hiring.jpg" alt="We're hiring" /> },`,
-    `    { value: "report", content: <img src="/report.jpg" alt="Annual report" /> },`,
-    `    { value: "roadmap", content: <img src="/roadmap.jpg" alt="2027 roadmap" /> },`,
+    /* Serialized from SINK_SLIDES rather than hand-listed, because the COUNT is load-bearing here:
+       how many slides there are decides how many snaps exist, and therefore whether `align` has an
+       interior snap to act on at all. A hand-written list drifts from the preview the moment the
+       real one changes length — which is exactly what it did. The `<img>` is the idiomatic stand-in
+       for a caller's own media; the preview paints gradients so the pixel baseline never waits on a
+       network asset. */
+    ...SINK_SLIDES.map((slide) => `    { value: "${slide.value}", content: <img src="/${slide.value}.jpg" alt="${slide.label}" /> },`),
     `  ]}`,
   ];
   if (s.arrows !== "overlay") lines.push(`  arrows="${s.arrows}"`);
   if (s.indicator !== "dot") lines.push(`  indicator="${s.indicator}"`);
-  if (s.indicatorPlacement !== "below") lines.push(`  indicatorPlacement="${s.indicatorPlacement}"`);
+  if (s.indicatorPlacement !== "outside") lines.push(`  indicatorPlacement="${s.indicatorPlacement}"`);
   if (s.size !== "md") lines.push(`  size="${s.size}"`);
   if (s.align !== "start") lines.push(`  align="${s.align}"`);
   if (s.drag !== "snap") lines.push(`  drag="${s.drag}"`);
@@ -127,8 +185,11 @@ function buildSinkCode(s: SinkState): string {
   if (s.aspect !== "auto") lines.push(`  aspect="${s.aspect}"`);
   if (s.orientation !== "horizontal") lines.push(`  orientation="${s.orientation}"`);
   if (s.loop) lines.push(`  loop`);
-  if (s.perView > 1 || s.peek) {
+  if (s.perView > 1 || s.peek || s.step !== "auto") {
     const parts = [`perView: ${s.perView}`];
+    /* Order follows the type, not the state: `perView` then `step` then `peek`, so the generated
+       object reads the way `CarouselSlidesOptions` declares it. */
+    if (s.step !== "auto") parts.push(`step: ${s.step}`);
     if (s.peek) parts.push("peek: true");
     lines.push(`  slides={{ ${parts.join(", ")} }}`);
   }
@@ -140,7 +201,7 @@ function SinkPlayground() {
   const [state, setState] = React.useState<SinkState>({
     arrows: "overlay",
     indicator: "dot",
-    indicatorPlacement: "below",
+    indicatorPlacement: "outside",
     size: "md",
     align: "start",
     drag: "snap",
@@ -149,6 +210,7 @@ function SinkPlayground() {
     orientation: "horizontal",
     loop: false,
     perView: 1,
+    step: "auto",
     peek: false,
   });
   const set = <K extends keyof SinkState>(key: K, v: SinkState[K]) => setState((s) => ({ ...s, [key]: v }));
@@ -162,7 +224,7 @@ function SinkPlayground() {
       preview={
         <Carousel
           aria-label="Featured stories"
-          items={heroItems}
+          items={sinkItems}
           arrows={state.arrows}
           indicator={state.indicator}
           indicatorPlacement={state.indicatorPlacement}
@@ -173,8 +235,12 @@ function SinkPlayground() {
           aspect={state.aspect}
           orientation={state.orientation}
           loop={state.loop}
-          slides={state.perView > 1 || state.peek ? { perView: state.perView, peek: state.peek } : false}
-          className={state.orientation === "vertical" ? "max-w-md" : undefined}
+          slides={
+            state.perView > 1 || state.peek || state.step !== "auto"
+              ? { perView: state.perView, peek: state.peek, ...(state.step !== "auto" && { step: Number(state.step) }) }
+              : false
+          }
+          className={state.orientation === "vertical" ? "max-w-md" : STAGE}
         />
       }
       controls={
@@ -206,8 +272,16 @@ function SinkPlayground() {
           <Field label="orientation">
             <SegmentedControl value={state.orientation} onChange={(v) => set("orientation", v)} options={ORIENTATIONS} />
           </Field>
+          {/* Both numeric groups carry an `aria-label`, and it is not decoration: the panel's visible
+              `<label>` has no `htmlFor` (the group is a `<div role="group">`, not a labelable
+              control), so without it these two announce as an unnamed group — and once `step` exists
+              there are two groups whose buttons read "1"/"2"/"3", so a name is also the only stable
+              way anything can address one of them. */}
           <Field label="slides.perView">
-            <SegmentedControl value={String(state.perView)} onChange={(v) => set("perView", Number(v))} options={["1", "2", "3"]} />
+            <SegmentedControl aria-label="slides.perView" value={String(state.perView)} onChange={(v) => set("perView", Number(v))} options={["1", "2", "3"]} />
+          </Field>
+          <Field label="slides.step" hint="Slides advanced per arrow press. auto follows perView — a page at a time.">
+            <SegmentedControl aria-label="slides.step" value={state.step} onChange={(v) => set("step", v)} options={STEPS} />
           </Field>
           <ControlToggle label="loop" checked={state.loop} onChange={(v) => set("loop", v)} />
           <ControlToggle label="slides.peek" checked={state.peek} onChange={(v) => set("peek", v)} />
@@ -217,6 +291,17 @@ function SinkPlayground() {
     />
   );
 }
+
+/* ONE width for every full-column stage on this page, and the reason is arithmetic: this page is
+ * `wide: true` in the registry, so its column runs to 1600px, and a `aspect="video"` slide fills
+ * whatever it is given — at 1500px wide a single hero slide is 843px TALL, taller than the viewport,
+ * so the reader scrolls past one demo per screen and the page reads as a slideshow of billboards.
+ * Capping the stage (not the prose) keeps every carousel a believable size and keeps the whole page
+ * comparable — two stages of different widths are two different `perView` measurements, because the
+ * engine measures its container. Grids of minis are already bounded by their columns and stay as
+ * they are; a stage that is deliberately narrower than this (the vertical feed, the gallery, the
+ * single-slide edge case) keeps its own tighter cap. */
+const STAGE = "max-w-2xl";
 
 /* ── 2 · stories ──────────────────────────────────────────────────────────────────────────────── */
 
@@ -266,6 +351,35 @@ const RAIL_CODE = `// Three at a time, one at a time on press, a sliver of the n
         <p className="font-medium text-primary">{product.name}</p>
         <p className="text-sm text-tertiary">{product.price}</p>
       </Card>
+    ),
+  }))}
+/>`;
+
+const SYMMETRIC_CODE = `// \`align="center"\` SPLITS the sliver across BOTH edges. The default \`"start"\` spends the whole
+// 12% on the right (the Card rail above); \`"end"\` spends it all on the left.
+// It reads as symmetric only at an INTERIOR snap: the engine pins \`containScroll: "trimSnaps"\`,
+// so the first and last snap sit flush against their own edge — a snap that scrolls into empty
+// space is not a snap. Six slides at \`step: 1\` give four snaps, and \`defaultValue\` lands on an
+// interior one so the state is on screen without pressing anything.
+// \`gap\` and \`peek\` compete for the same pixels, because the peek budget is ONE 12% of a slide's
+// share and centring spends a gutter on each side of it. Measured on this story — 592px viewport,
+// three per view — the ink per edge runs 36px at \`"none"\`, 28px at \`"sm"\`, 21px at \`"md"\` and
+// 13px at \`"lg"\`. Every one of those is legible, so this is a trade to make on looks, not a trap.
+<Carousel
+  aria-label="Destinations"
+  align="center"
+  defaultValue="hkt"
+  arrows="outside"
+  indicator="line"
+  size="sm"
+  aspect="square"
+  slides={{ perView: 3, step: 1, peek: true, gap: "sm" }}
+  items={destinations.map((destination) => ({
+    value: destination.id,
+    content: (
+      <div className={\`flex size-full items-center justify-center bg-linear-to-br \${destination.gradient}\`}>
+        <span className="text-display-xs font-semibold text-fg-white">{destination.name}</span>
+      </div>
     ),
   }))}
 />`;
@@ -335,7 +449,7 @@ function AutoplayStory() {
      Play button IS the story. */
   const [enabled, setEnabled] = React.useState(false);
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn("flex flex-col gap-4", STAGE)}>
       <Carousel aria-label="Autoplay demo" items={heroItems} aspect="video" loop autoplay={enabled && { delay: 2500 }} indicator="dot" />
       <div className="flex items-center gap-3">
         <Button size="sm" variant="secondary" onClick={() => setEnabled((v) => !v)}>
@@ -381,7 +495,7 @@ function LazyStory() {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn("flex flex-col gap-4", STAGE)}>
       <Carousel
         aria-label="Lazy slides"
         aspect="video"
@@ -425,7 +539,7 @@ function AppendStory() {
     [count]
   );
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn("flex flex-col gap-4", STAGE)}>
       <Carousel
         aria-label="Endless feed"
         items={items}
@@ -593,7 +707,7 @@ function PagesPlayground() {
       layout="stack"
       controlColumns={3}
       preview={
-        <div className="flex flex-col gap-4">
+        <div className={cn("flex flex-col gap-4", STAGE)}>
           <Carousel
             aria-label="Onboarding"
             aspect="video"
@@ -664,6 +778,7 @@ export function CarouselPage() {
         <Carousel
           aria-label="Featured stories"
           items={heroItems}
+          className={STAGE}
           effect="fade"
           aspect="wide"
           arrows="overlay"
@@ -700,6 +815,7 @@ export function CarouselPage() {
       >
         <Carousel
           aria-label="Related products"
+          className={STAGE}
           arrows="outside"
           indicator="line"
           size="sm"
@@ -718,12 +834,35 @@ export function CarouselPage() {
       </ExampleBlock>
 
       <ExampleBlock
+        title="Symmetric peek"
+        description="align='center' splits the sliver across both edges, where the default 'start' spends the whole 12% on the right (the Card rail above). It only reads as symmetric at an interior snap — containScroll: 'trimSnaps' is pinned in the engine, so the first and last snap sit flush against their own edge and spend everything on the other one. Six slides at step: 1 give four snaps, two of them interior; defaultValue lands on one, so press the arrows to watch the left edge fill and then the right one close. Measured here: 28px of ink per edge at an interior snap, 64px on the one live edge at either end."
+        code={SYMMETRIC_CODE}
+      >
+        <Carousel
+          aria-label="Destinations"
+          className={STAGE}
+          align="center"
+          defaultValue="hkt"
+          arrows="outside"
+          indicator="line"
+          size="sm"
+          aspect="square"
+          slides={{ perView: 3, step: 1, peek: true, gap: "sm" }}
+          items={DESTINATIONS.map((destination, index) => ({
+            value: destination.value,
+            content: <Tile index={index} label={destination.label} />,
+          }))}
+        />
+      </ExampleBlock>
+
+      <ExampleBlock
         title="Testimonials"
         description="effect='scale' shrinks the off-centre slides — a depth cue written as one CSS custom property from the engine's scroll event, with no plugin behind it."
         code={SCALE_CODE}
       >
         <Carousel
           aria-label="What people say"
+          className={STAGE}
           effect="scale"
           align="center"
           aspect="auto"
@@ -755,6 +894,7 @@ export function CarouselPage() {
       >
         <Carousel
           aria-label="Mixed formats"
+          className={STAGE}
           arrows="outside"
           indicator="none"
           aspect="auto"
@@ -918,7 +1058,7 @@ export function CarouselPage() {
         description="Tab into this one and walk it. Focus order is the live region, then prev · next · pause, then the active slide, then the indicator — controls before content, which is APG's own arrangement and what keeps the reading order meaningful when the arrows are painted over the media."
         code={KEYBOARD_CODE}
       >
-        <div className="flex flex-col gap-4">
+        <div className={cn("flex flex-col gap-4", STAGE)}>
           <Carousel
             aria-label="Keyboard demo"
             aspect="video"
@@ -1007,10 +1147,22 @@ export function CarouselPage() {
         </div>
       </ExampleBlock>
 
-      <ExampleBlock title="orientation" description="Both axes, with the arrows and the arrow keys following.">
+      <ExampleBlock
+        title="orientation"
+        description='Both axes, with the arrows, the arrow keys and the indicator all following. The strip mirrors the axis it reports on, so a vertical carousel&rsquo;s is a column: outside puts it beside the media (with arrows="below" stacking around it), overlay rails it down the right edge &mdash; bottom-centre being where that axis parks its next arrow.'
+      >
         <div className="grid gap-8 lg:grid-cols-2">
           <MiniCarousel label="horizontal" />
           <MiniCarousel label="vertical" orientation="vertical" aspect="portrait" />
+          <MiniCarousel
+            label="vertical · railed indicator"
+            orientation="vertical"
+            aspect="portrait"
+            arrows="overlay"
+            indicator="dot"
+            indicatorPlacement="overlay"
+          />
+          <MiniCarousel label="vertical · arrows outside" orientation="vertical" aspect="portrait" arrows="outside" />
         </div>
       </ExampleBlock>
 

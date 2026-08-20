@@ -17,6 +17,14 @@ const tokens = (el: Element) => (el.getAttribute("class") ?? "").split(/\s+/);
  *  clearance is padding on IT, not on the `Field.Root` column above it. */
 const clearance = (el: HTMLElement) => tokens(el.querySelector("[data-orientation]") ?? el);
 
+/* The mark band is the LAST child of `Slider.Root`, and a notch inside it is scoped that way rather
+ * than by its paint class. A notch now MIRRORS THE BAR (`bg-quaternary`, the rail's own role), so a
+ * bare `.bg-quaternary` query would also match the rail itself — one extra hit per slider, silently
+ * inflating every count below. Structure is the honest selector here; the paint is asserted once,
+ * on purpose, in its own case below rather than being smuggled into every lookup. */
+const band = (el: HTMLElement) => el.querySelector("[data-orientation]")?.lastElementChild ?? null;
+const ticks = (el: HTMLElement) => [...(band(el)?.querySelectorAll("span.bg-quaternary") ?? [])];
+
 const RAW_RAMP = /\b(?:bg|text|border|ring|outline)-(?:gray|brand|success|warning|error)-\d{2,3}\b/;
 
 /** `format` is a FUNCTION now, so a currency scale writes the `Intl` call itself — the cost the
@@ -326,9 +334,100 @@ describe("Slider", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("falls outside"));
     // The unlabelled mark is the notch — a rounded bar with no text, painted from the NON-TEXT
     // foreground family (`fg-*`), not from the rail's own surface role.
-    const ticks = container.querySelectorAll(".bg-fg-quaternary");
-    expect(ticks).toHaveLength(1);
-    expect(ticks[0]).toHaveTextContent("");
+    const found = ticks(container);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toHaveTextContent("");
+    warn.mockRestore();
+  });
+
+  /* ── the band's occupants (`band`) ────────────────────────────────────── */
+
+  /* Until `band` existed the slot had ONE occupant, so a labelled stop could never carry a notch —
+     which in ordinal mode meant never, since a stop's `label` is required. These four cases are the
+     whole surface; the cases above are the fifth, and the fact that they are untouched is what
+     proves `band="labels"` renders exactly what shipped before. */
+  /* The three things the notch's drawing is, pinned in one place. Each was a deliberate change from
+     what shipped first, and each is invisible to every other assertion here. */
+  it("draws a notch that MIRRORS THE BAR — the rail's own role, 1px, square, pulled back toward it", () => {
+    const { container } = render(<Slider label="Team size" stops={TIERS} defaultValue={300} band="both" />);
+    const rail = container.querySelector(":scope [data-orientation] [class*='rounded-full'][class*='bg-quaternary']");
+    const tick = ticks(container)[0] as HTMLElement;
+
+    // The SAME role the rail paints with. A notch is the bar's scale, marked — not a second,
+    // darker mark beside it, which is what `fg-quaternary` made it.
+    expect(tokens(rail as Element)).toContain("bg-quaternary");
+    expect(tokens(tick)).toContain("bg-quaternary");
+
+    // 2px on the thin axis — at the bar's own weight a hairline read as an artefact of the rail
+    // rather than a mark on it. Square ends: a preference at 2px, forced at 1px (see the source).
+    expect(tokens(tick)).toContain("w-0.5");
+    expect(tokens(tick)).not.toContain("rounded-full");
+
+    // Pulled out of the band, back under the rail — the band's own top edge is 8-10px clear of the
+    // paint the notch marks, which read as a detached second row.
+    expect(tokens(tick)).toContain("-top-1.25");
+  });
+
+  it('draws a tick AND its label at `band="both"`, the tick inside its own label', () => {
+    const { container } = render(<Slider label="Team size" stops={TIERS} defaultValue={300} band="both" />);
+    const found = ticks(container);
+    expect(found).toHaveLength(TIERS.length);
+    for (const tier of TIERS) {
+      const text = screen.getByText(tier.label);
+      // The tick is a CHILD of the label, which is what makes it centre on the label rather than on
+      // the percentage — the only way an END notch can sit under a flush label.
+      expect(text.querySelector(".bg-quaternary")).not.toBeNull();
+      expect(tokens(text)).toContain("pt-1.25");
+    }
+  });
+
+  it("centres an END tick on its flush label, and an interior one on its true percentage", () => {
+    render(<Slider label="Team size" stops={TIERS} defaultValue={300} band="both" />);
+    const first = screen.getByText("150 Users");
+    const last = screen.getByText("500+");
+    const interior = screen.getByText("300 Users");
+
+    // The labels keep the flush alignment they have always had, so the band never overflows the
+    // track: the first is not pulled left of 0%, the last not right of 100%.
+    expect(tokens(first)).toContain("translate-x-0");
+    expect(tokens(last)).toContain("-translate-x-full");
+    expect(tokens(interior)).toContain("-translate-x-1/2");
+    expect(first).toHaveStyle({ left: "0%" });
+    expect(last).toHaveStyle({ left: "100%" });
+
+    // Every tick — the ends included — is centred on ITS LABEL and carries no percentage of its
+    // own. An end tick therefore lands inside the track, under the middle of its label.
+    for (const label of [first, interior, last]) {
+      const tick = label.querySelector(".bg-quaternary");
+      expect(tokens(tick as Element)).toEqual(expect.arrayContaining(["left-1/2", "-translate-x-1/2"]));
+      expect((tick as HTMLElement).style.left).toBe("");
+    }
+  });
+
+  it('suppresses the labels at `band="ticks"` — the bare ruler ordinal mode cannot otherwise draw', () => {
+    const { container } = render(<Slider label="Team size" stops={TIERS} defaultValue={300} band="ticks" />);
+    const found = ticks(container);
+    expect(found).toHaveLength(TIERS.length);
+    // A stop's `label` is REQUIRED, so unlike a `SliderMark` it can never omit its way to a notch.
+    // The band is the only place the text is dropped — the readout still announces it.
+    expect(screen.queryByText("300 Users")).not.toBeInTheDocument();
+    expect(found[0]).toHaveStyle({ left: "0%" });
+    expect(found[TIERS.length - 1]).toHaveStyle({ left: "100%" });
+  });
+
+  it("takes the cross-axis anchor when vertical, and reports a `band` with no positions to draw", () => {
+    const { container, unmount } = render(<Slider label="Team size" stops={TIERS} defaultValue={300} band="both" orientation="vertical" />);
+    const tick = screen.getByText("300 Users").querySelector(".bg-quaternary");
+    expect(tokens(tick as Element)).toEqual(expect.arrayContaining(["top-1/2", "-translate-y-1/2", "-left-1.25", "h-0.5"]));
+    expect(ticks(container)).toHaveLength(TIERS.length);
+    unmount();
+
+    // `band` says what the band SHOWS; `marks` says where its positions are. Absorbed in silence,
+    // the prop would look broken — so a numeric scale with no `marks` reports it.
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { container: bare } = render(<Slider label="Intensity" min={0} max={100} band="both" />);
+    expect(ticks(bare)).toHaveLength(0);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("has no band to draw"));
     warn.mockRestore();
   });
 
@@ -456,6 +555,43 @@ describe("Slider", () => {
     expect(onValueChange).toHaveBeenLastCalledWith([55, 60], expect.objectContaining({ reason: "input-change" }));
   });
 
+  it("paints the FOCUSED thumb's readout over its neighbour's, editable or not", async () => {
+    const user = userEvent.setup();
+    // Two thumbs five steps apart: close enough that the bubbles overlap, so DOM order alone
+    // decides which is legible — and DOM order always favours the LAST one.
+    const { container } = render(<Slider label="Budget" min={0} max={100} step={1} defaultValue={[52, 57]} valuePosition="top-floating" />);
+    const readouts = () => [...container.querySelectorAll<HTMLElement>("span.absolute.rounded-lg")];
+
+    expect(readouts()).toHaveLength(2);
+    for (const readout of readouts()) expect(readout).not.toHaveClass("z-10");
+
+    // The FIRST thumb is the one DOM order buries; focusing it has to lift it out.
+    await user.tab();
+    expect(readouts()[0]).toHaveClass("z-10");
+    expect(readouts()[1]).not.toHaveClass("z-10");
+
+    await user.tab();
+    expect(readouts()[0]).not.toHaveClass("z-10");
+    expect(readouts()[1]).toHaveClass("z-10");
+  });
+
+  it("paints the OPEN editor over its neighbour, where the thumb has already lost focus", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Slider label="Budget" min={0} max={100} step={1} defaultValue={[52, 57]} valuePosition="top-floating" editable minStepsBetweenValues={5} />
+    );
+    const bubbles = screen.getAllByRole("button", { name: "Edit value" });
+    expect(bubbles[0]).not.toHaveClass("z-10");
+
+    await user.click(bubbles[0]!);
+    // The editor took focus FROM the thumb, so the thumb-focus half of the rule reads false here —
+    // the open input is what has to carry the raise.
+    const editor = container.querySelector<HTMLElement>("span.absolute.rounded-lg");
+    expect(editor).toHaveClass("z-10");
+    expect(editor).toContainElement(screen.getByRole("textbox", { name: "Edit value" }));
+    expect(screen.getByRole("button", { name: "Edit value" })).not.toHaveClass("z-10");
+  });
+
   it("warns and stays read-only when `editable` has no bubble to live in", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     render(<Slider label="Budget" defaultValue={40} valuePosition="bottom" editable />);
@@ -519,12 +655,12 @@ describe("Slider", () => {
    * cancels it on its own side, because the band is a real element with its own height. */
   it("reserves the space a readout occupies, and lets a mark band cancel it", () => {
     const none = render(<Slider aria-label="A" defaultValue={40} />);
-    expect(clearance(none.container)).not.toContain("pt-10");
+    expect(clearance(none.container)).not.toContain("pt-6");
     expect(clearance(none.container)).not.toContain("pb-7");
     none.unmount();
 
     const floating = render(<Slider aria-label="B" defaultValue={40} valuePosition="top-floating" />);
-    expect(clearance(floating.container)).toContain("pt-10");
+    expect(clearance(floating.container)).toContain("pt-6");
     floating.unmount();
 
     const bottom = render(<Slider aria-label="C" defaultValue={40} valuePosition="bottom" />);
@@ -537,7 +673,7 @@ describe("Slider", () => {
     bottomBanded.unmount();
 
     const floatingBanded = render(<Slider aria-label="E" defaultValue={40} valuePosition="top-floating" marks="ends" />);
-    expect(clearance(floatingBanded.container)).toContain("pt-10");
+    expect(clearance(floatingBanded.container)).toContain("pt-6");
   });
 
   it("keeps the 24px hit band at every size while the paint shrinks", () => {
@@ -589,9 +725,9 @@ describe("Slider", () => {
     expect(tokens(screen.getByText("500+"))).toContain("-translate-x-full");
 
     // The unlabelled first anchor is still drawn — as the bare notch an unlabelled mark renders.
-    const ticks = container.querySelectorAll(".bg-fg-quaternary");
-    expect(ticks).toHaveLength(1);
-    expect(ticks[0]).toHaveStyle({ left: "0%" });
+    const found = ticks(container);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toHaveStyle({ left: "0%" });
   });
 
   it("reads back the CALLER's value, not the band position the track runs on", () => {

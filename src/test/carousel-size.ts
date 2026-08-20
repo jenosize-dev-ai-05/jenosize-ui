@@ -29,6 +29,18 @@ const SLIDE_HEIGHT = 400;
 /** The four properties `NodeRects.measure` reads, and the only four this stub owns. */
 const OFFSETS = ["offsetWidth", "offsetHeight", "offsetLeft", "offsetTop"] as const;
 
+/**
+ * …plus `getBoundingClientRect`, for the ONE reader that cannot use the four above.
+ *
+ * The note at the top of this file still holds: Embla measures with `offset*`, and patching the rect
+ * INSTEAD produced a carousel that looked measured and was not. This is patched AS WELL, and only for
+ * the same `data-carousel` nodes, because `effect="fade"`'s page layout needs FRACTIONAL sizes —
+ * a slide's basis is `100% / perView`, so its box is 226.66px and `offsetWidth` rounds it to 227.
+ * Accumulating those integers landed a page's third card 1px off its natural pitch: a visible seam
+ * between two cards, and noise in every baseline that holds a rail. Nothing Embla reads changes.
+ */
+const RECT = "getBoundingClientRect" as const;
+
 type Offsets = { width: number; height: number; left: number; top: number };
 
 function offsetsFor(el: HTMLElement, perView: number): Offsets | null {
@@ -108,8 +120,21 @@ export function stubCarouselSize(perView = 1): () => void {
     });
   }
 
+  const originalRect = Object.getOwnPropertyDescriptor(HTMLElement.prototype, RECT);
+  Object.defineProperty(HTMLElement.prototype, RECT, {
+    configurable: true,
+    writable: true,
+    value(this: HTMLElement) {
+      const offsets = offsetsFor(this, perView);
+      if (!offsets) return (originalRect?.value as () => DOMRect).call(this);
+      const { width, height, left: x, top: y } = offsets;
+      return { x, y, width, height, top: y, left: x, right: x + width, bottom: y + height, toJSON: () => ({}) } as DOMRect;
+    },
+  });
+
   return () => {
     if (!hadObserver) Reflect.deleteProperty(globalThis, "IntersectionObserver");
+    if (originalRect) Object.defineProperty(HTMLElement.prototype, RECT, originalRect);
     for (const name of OFFSETS) {
       const original = originals.get(name);
       if (original) Object.defineProperty(HTMLElement.prototype, name, original);

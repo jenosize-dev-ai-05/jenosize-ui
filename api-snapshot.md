@@ -5,7 +5,7 @@
      Every line below is a public contract: a removed/renamed export or a changed
      signature is a BREAKING change for tag-pinned consumers. Review diffs carefully. -->
 
-## `jenosize-ui`  —  637 exports
+## `jenosize-ui`  —  638 exports
 
 - `interface` **ActiveFilter** — <K extends string = string> { key: K; label: string; display: string; clear: () => void; }
 - `function` **AlertDialog** — (props: AlertDialogProps): React.JSX.Element
@@ -106,7 +106,7 @@
 - `type` **CarouselEffect** — "none" | "fade" | "scale"
 - `type` **CarouselGap** — "none" | "sm" | "md" | "lg"
 - `type` **CarouselIndicator** — "dot" | "line" | "none"
-- `type` **CarouselIndicatorPlacement** — "below" | "overlay"
+- `type` **CarouselIndicatorPlacement** — "outside" | "overlay"
 - `interface` **CarouselItem** — <V extends string = string> { value: V; content: React.ReactNode | (() => React.ReactNode); ariaLabel?: string; thumb?: React.ReactNode; keepMounted?: boolean; className?: string; }
 - `type` **CarouselLabels** — LabelOverrides<typeof CAROUSEL_LABELS>
 - `type` **CarouselOrientation** — "horizontal" | "vertical"
@@ -490,7 +490,8 @@
 - `function` **Slider** — <V extends number | readonly number[] = number>(props: SliderBaseProps & SliderNumericMode<V>): React.JSX.Element & <V extends number | readonly number[] = number>(props: SliderBaseProps & SliderAnchorsMode<V>): React.JSX.Element & <const O extends SliderStop>(props: SliderBaseProps & SliderStopsMode<O>): React.JSX.Element
 - `interface` **SliderAnchor** — { value: number; label?: React.ReactNode; step?: number; }
 - `interface` **SliderAnchorsMode** — <V extends number | readonly number[] = number> { anchors: readonly [SliderAnchor, SliderAnchor, ...SliderAnchor[]]; stops?: never; value?: V; defaultValue?: V; onValueChange?: (value: V extends number ? number : readonly number[], details: SliderChangeDetails) => void; onValueCommitted?: (value: V extends number ? number : readonly number[], details: SliderCommitDetails) => void; min?: never; max?: never; marks?: never; minStepsBetweenValues?: never; step?: number; largeStep?: number; format?: (value: number) => string; editable?: boolean; }
-- `interface` **SliderBaseProps** — { size?: SliderSize; orientation?: SliderOrientation; valuePosition?: SliderValuePosition; labels?: SliderLabels; name?: string; form?: string; "aria-label"?: string; "aria-labelledby"?: string; label?: React.ReactNode; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; disabled?: boolean; fullWidth?: boolean; className?: string; }
+- `type` **SliderBand** — "labels" | "ticks" | "both"
+- `interface` **SliderBaseProps** — { size?: SliderSize; orientation?: SliderOrientation; valuePosition?: SliderValuePosition; band?: SliderBand; labels?: SliderLabels; name?: string; form?: string; "aria-label"?: string; "aria-labelledby"?: string; label?: React.ReactNode; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; disabled?: boolean; fullWidth?: boolean; className?: string; }
 - `interface` **SliderChangeDetails** — { reason: SliderChangeReason; activeThumbIndex: number; }
 - `type` **SliderChangeReason** — "input-change" | "track-press" | "drag" | "keyboard" | "none"
 - `interface` **SliderCommitDetails** — { reason: SliderChangeReason; }
@@ -842,12 +843,13 @@
 - `interface` **SwitchProps** — extends Omit<SwitchRoot.Props, "render" | "readOnly" | "uncheckedValue" | "inputRef" | "className" | "onCheckedChange"> { size?: SwitchSize; label?: string; hint?: React.ReactNode; onCheckedChange?: (checked: boolean, event: Event) => void; bordered?: boolean; className?: string; }
 - `type` **SwitchSize** — "md" | "lg"
 
-## `jenosize-ui/slider`  —  16 exports
+## `jenosize-ui/slider`  —  17 exports
 
 - `function` **Slider** — <V extends number | readonly number[] = number>(props: SliderBaseProps & SliderNumericMode<V>): React.JSX.Element & <V extends number | readonly number[] = number>(props: SliderBaseProps & SliderAnchorsMode<V>): React.JSX.Element & <const O extends SliderStop>(props: SliderBaseProps & SliderStopsMode<O>): React.JSX.Element
 - `interface` **SliderAnchor** — { value: number; label?: React.ReactNode; step?: number; }
 - `interface` **SliderAnchorsMode** — <V extends number | readonly number[] = number> { anchors: readonly [SliderAnchor, SliderAnchor, ...SliderAnchor[]]; stops?: never; value?: V; defaultValue?: V; onValueChange?: (value: V extends number ? number : readonly number[], details: SliderChangeDetails) => void; onValueCommitted?: (value: V extends number ? number : readonly number[], details: SliderCommitDetails) => void; min?: never; max?: never; marks?: never; minStepsBetweenValues?: never; step?: number; largeStep?: number; format?: (value: number) => string; editable?: boolean; }
-- `interface` **SliderBaseProps** — { size?: SliderSize; orientation?: SliderOrientation; valuePosition?: SliderValuePosition; labels?: SliderLabels; name?: string; form?: string; "aria-label"?: string; "aria-labelledby"?: string; label?: React.ReactNode; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; disabled?: boolean; fullWidth?: boolean; className?: string; }
+- `type` **SliderBand** — "labels" | "ticks" | "both"
+- `interface` **SliderBaseProps** — { size?: SliderSize; orientation?: SliderOrientation; valuePosition?: SliderValuePosition; band?: SliderBand; labels?: SliderLabels; name?: string; form?: string; "aria-label"?: string; "aria-labelledby"?: string; label?: React.ReactNode; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; disabled?: boolean; fullWidth?: boolean; className?: string; }
 - `interface` **SliderChangeDetails** — { reason: SliderChangeReason; activeThumbIndex: number; }
 - `type` **SliderChangeReason** — "input-change" | "track-press" | "drag" | "keyboard" | "none"
 - `interface` **SliderCommitDetails** — { reason: SliderChangeReason; }
@@ -1406,7 +1408,7 @@
 - `type` **CarouselEffect** — "none" | "fade" | "scale"
 - `type` **CarouselGap** — "none" | "sm" | "md" | "lg"
 - `type` **CarouselIndicator** — "dot" | "line" | "none"
-- `type` **CarouselIndicatorPlacement** — "below" | "overlay"
+- `type` **CarouselIndicatorPlacement** — "outside" | "overlay"
 - `interface` **CarouselItem** — <V extends string = string> { value: V; content: React.ReactNode | (() => React.ReactNode); ariaLabel?: string; thumb?: React.ReactNode; keepMounted?: boolean; className?: string; }
 - `type` **CarouselLabels** — LabelOverrides<typeof CAROUSEL_LABELS>
 - `type` **CarouselOrientation** — "horizontal" | "vertical"

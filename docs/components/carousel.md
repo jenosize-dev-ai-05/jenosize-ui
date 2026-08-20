@@ -23,13 +23,21 @@
  ├─ live region                     (visually hidden — "3 of 7")
  ├─ controls: prev · next · pause   (BEFORE the viewport in the DOM)
  ├─ viewport                        (overflow-hidden, touch-action per axis)
- │   └─ container                   (flex | flex-col)
+ │   └─ container                   (flex | flex-col, negative margin = the gutter)
  │       └─ slide  role=group aria-roledescription="slide"  [inert when out of view]
+ │           │                     (the PITCH box: one share of the track, gutter padded in)
+ │           └─ slide box          (the visual card: the corner, the clip, the scale effect)
  ├─ indicator  role=group           (dot | line)
  └─ thumbnails strip                (a second engine, when `thumbnails` is set)
 ```
 
-Two things the tree is there to fix in your head. **Controls come before the viewport in the DOM**,
+Three things the tree is there to fix in your head. **The gutter is inside the slide** — the
+container takes a negative margin and each slide pads half of it back on either side, so a slide's
+flex box is exactly one PITCH and the visual card is one element inside it. It is not a flex `gap`,
+and that is not a style preference: with a `gap`, `perView` slides plus their gaps overflow the window
+by one gap per seam, and Embla reads the track's trailing gap off the last slide's `margin-right` —
+which a `gap` never sets, so every looped slide landed one gutter early and butted against its
+neighbour. **Controls come before the viewport in the DOM**,
 even when `arrows="overlay"` paints them on top of the media — that is APG's own arrangement and it is
 what keeps the reading order meaningful. And **the live region is a sibling of the viewport**, not
 inside it, so a slide change is announced without the announcement scrolling away.
@@ -123,7 +131,7 @@ import { Carousel } from "jenosize-ui";
 | `onValueChange`      | `(value: V, reason: CarouselChangeReason) => void`                  | —              | Fires in **both** modes. `reason` is `"drag" \| "arrow" \| "indicator" \| "keyboard" \| "autoplay" \| "api"`, so analytics can tell a swipe from a timer tick. |
 | `arrows`             | `"overlay" \| "outside" \| "below" \| "none"`                       | `"overlay"`    | Where the prev/next controls sit, and whether they exist.                                                                                                      |
 | `indicator`          | `"dot" \| "line" \| "none"`                                         | `"dot"`        | The position readout.                                                                                                                                          |
-| `indicatorPlacement` | `"below" \| "overlay"`                                              | `"below"`      | `"overlay"` puts the strip on the media, inside a translucent framed pill.                                                                                     |
+| `indicatorPlacement` | `"outside" \| "overlay"`                                            | `"outside"`    | Beside the media, or on it inside a translucent framed pill. The strip mirrors the travel axis, so vertical draws a **column** at either placement.            |
 | `autoplay`           | `false \| AtLeastOne<CarouselAutoplayOptions>`                      | `false`        | Auto-advance **and every setting it owns**, as one object.                                                                                                     |
 | `slides`             | `false \| AtLeastOne<CarouselSlidesOptions>`                        | `false`        | Multi-slide layout **and every setting it owns**, as one object.                                                                                               |
 | `thumbnails`         | `false \| AtLeastOne<CarouselThumbnailsOptions>`                    | `false`        | A synced thumbnail strip, driven by each item's `thumb`.                                                                                                       |
@@ -132,7 +140,7 @@ import { Carousel } from "jenosize-ui";
 | `loop`               | `boolean`                                                           | `false`        | Wrap past the ends.                                                                                                                                            |
 | `drag`               | `"snap" \| "free" \| "none"`                                        | `"snap"`       | Pointer behaviour.                                                                                                                                             |
 | `aspect`             | `"auto" \| "square" \| "video" \| "banner" \| "wide" \| "portrait"` | `"auto"`       | What sets the viewport height. `"auto"` tracks the **active** slide.                                                                                           |
-| `effect`             | `"none" \| "fade" \| "scale"`                                       | `"none"`       | Transition treatment. `"fade"` implies one slide per view.                                                                                                     |
+| `effect`             | `"none" \| "fade" \| "scale"`                                       | `"none"`       | Transition treatment. `"fade"` cross-fades a whole PAGE as two additive layers — it pins `slides.step` to `slides.perView` and ignores `slides.peek`.          |
 | `size`               | `"sm" \| "md" \| "lg"`                                              | `"md"`         | Arrow-button, indicator and gap scale.                                                                                                                         |
 | `keepMounted`        | `boolean`                                                           | `false`        | Keep every slide's content mounted when out of view. A per-item `keepMounted` wins.                                                                            |
 | `onReachEnd`         | `() => void`                                                        | —              | Fires once when the last slide comes into view. Append to `items`; the carousel holds no shadow copy.                                                          |
@@ -143,14 +151,14 @@ import { Carousel } from "jenosize-ui";
 
 ### `CarouselItem<V>`
 
-| Prop          | Type                                         | Default    | Description                                                                                     |
-| ------------- | -------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------- |
-| `value`       | `V` (a string)                               | —          | Stable id. This is the carousel's `value`. Required.                                            |
-| `content`     | `React.ReactNode \| (() => React.ReactNode)` | —          | The slide. A **function is evaluated lazily**, once the slide has entered view. Required.       |
-| `ariaLabel`   | `string`                                     | `"N of M"` | Overrides the slide's accessible name.                                                          |
-| `thumb`       | `React.ReactNode`                            | —          | This slide's node in the thumbnail strip. Omit on every item and no strip renders.              |
-| `keepMounted` | `boolean`                                    | root's     | Keep **this** slide's content mounted when out of view.                                         |
-| `className`   | `string`                                     | —          | Layout for this slide only (`basis-auto w-72`). This is how a variable-width rail is expressed. |
+| Prop          | Type                                         | Default    | Description                                                                                                                                                         |
+| ------------- | -------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`       | `V` (a string)                               | —          | Stable id. This is the carousel's `value`. Required.                                                                                                                |
+| `content`     | `React.ReactNode \| (() => React.ReactNode)` | —          | The slide. A **function is evaluated lazily**, once the slide has entered view. Required.                                                                           |
+| `ariaLabel`   | `string`                                     | `"N of M"` | Overrides the slide's accessible name.                                                                                                                              |
+| `thumb`       | `React.ReactNode`                            | —          | This slide's node in the thumbnail strip. Omit on every item and no strip renders.                                                                                  |
+| `keepMounted` | `boolean`                                    | root's     | Keep **this** slide's content mounted when out of view.                                                                                                             |
+| `className`   | `string`                                     | —          | Layout for this slide only (`basis-auto w-72`). This is how a variable-width rail is expressed. It lands on the PITCH box, so a width set here includes the gutter. |
 
 ### `CarouselAutoplayOptions`
 
@@ -164,12 +172,12 @@ import { Carousel } from "jenosize-ui";
 
 ### `CarouselSlidesOptions`
 
-| Prop      | Type                             | Default   | Description                                                                                          |
-| --------- | -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- |
-| `perView` | `number`                         | `1`       | Slides visible at once.                                                                              |
-| `step`    | `number`                         | `perView` | Slides advanced per arrow press or snap.                                                             |
-| `peek`    | `boolean`                        | `false`   | Show a sliver of the neighbouring slide, so the overflow is self-evident.                            |
-| `gap`     | `"none" \| "sm" \| "md" \| "lg"` | `"sm"`    | Gutter between slides. `sm` is 8px — Untitled UI's `gap-2`, the only slide gap the reference states. |
+| Prop      | Type                             | Default   | Description                                                                                                                                                                                                                                                                                                                                    |
+| --------- | -------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `perView` | `number`                         | `1`       | Slides visible at once.                                                                                                                                                                                                                                                                                                                        |
+| `step`    | `number`                         | `perView` | Slides advanced per arrow press or snap.                                                                                                                                                                                                                                                                                                       |
+| `peek`    | `boolean`                        | `false`   | Show a sliver of the neighbouring slide, so the overflow is self-evident. Which EDGE it shows on is `align`'s: `start` spends the whole sliver on the right, `end` on the left, `center` splits it across both — the last only at an interior snap, since `containScroll: "trimSnaps"` clamps the first and last snap flush to their own edge. |
+| `gap`     | `"none" \| "sm" \| "md" \| "lg"` | `"sm"`    | Gutter between slides — 8px · 16px · 24px. `sm` is Untitled UI's `gap-2`, the only slide gap the reference states. It is paid out of each slide's own box (see Anatomy), so `perView` cards plus their gutters fill the window exactly.                                                                                                        |
 
 ### `CarouselThumbnailsOptions`
 
@@ -207,13 +215,37 @@ for UUI's unnamed `aspect-[1.6]` demo frame.
   box: `bg-primary` fill, a `ring-1 ring-inset ring-primary` **ring** (never a border — a border
   grows the box 2px), `shadow-skeuomorphic`, and the same `text-fg-secondary` glyph. Disabled at the
   ends unless `loop`.
+  **Every floating control is positioned against the MEDIA, never against the root** — the root also
+  holds the thumbnail strip and the footer row, so measuring against it centred the overlay arrows on
+  media-plus-footer (~15px low horizontally) and, on a vertical axis, pushed `next` clean out of the
+  media and onto the dot strip. `outside`'s gutter therefore lives on its own box **around** the
+  media (`px-10`/`12`/`14`, or `py-*` when the axis is vertical), so the arrows land in the gutter by
+  `inset-0` alone and the footer row comes after it rather than underneath it.
 - **`indicator`** — **`dot`** (a row of circles) · `line` (a row of bars, **all equal width** — the
   active one changes colour, it does not grow) · `none`. Rest `bg-quaternary`, active
   `bg-fg-brand-primary_alt`.
-- **`indicatorPlacement`** — **`below`** · `overlay`, which additionally draws the framed pill
+- **`indicatorPlacement`** — **`outside`** · `overlay`, which additionally draws the framed pill
   (`bg-on-color backdrop-blur rounded-full`) so the strip reads on an unknown photo. Under
   `indicator="line"` the framed strip is **bounded** (`w-36`/`w-40`/`w-44`) rather than full width:
   a full-bleed pill made `overlay` and `below` render as the same horizontal band.
+  **THE STRIP MIRRORS THE AXIS IT REPORTS ON, at both placements.** A dot row read left to right
+  under a track that travels top to bottom describes the wrong journey, and `line` is worse than
+  wrong there: a bar NAMES the axis it divides, so horizontal bars under a vertical carousel divide a
+  width nothing scrolls along. So on a vertical axis the strip is a **column** — `outside` puts it
+  beside the media (and `arrows="below"` stacks with it, up · dots · down, which is the same row read
+  on the other axis; `line` then takes `h-full` where horizontal takes `w-full`), `overlay` rails it
+  down the media's right edge, vertically centred, with `line` bounded on the height
+  (`h-36`/`h-40`/`h-44`) rather than the width.
+
+  The rail is not a taste call: bottom-centre is where a vertical carousel parks its `next` arrow, so
+  the pill and the chevron painted on top of each other, and no inset fixes it because both controls
+  legitimately want the end of the axis they travel along. The strip is the one that can move — an
+  indicator is a position READOUT, so it reads correctly beside the travel, where an arrow that says
+  "down" has to sit at the bottom. **`outside` was spelled `below` until 2026-08-20**: once the strip
+  follows the axis, a member called `below` renders to the right on half the carousels there are, and
+  `outside` is the word `arrows` already uses for "off the media", so one component now has one
+  vocabulary for the two strips it draws.
+
 - **`size`** — `sm` (6px dot / 4px bar) · **`md`** (8px / 6px) · `lg` (10px / 8px). The ladder also
   drives the arrow buttons and the strip gap. `md` and `lg` are Untitled UI's two steps renamed so
   that the default is always called `md`; `sm` is ours, minted for a carousel inside a `<Card>`, where
@@ -221,8 +253,75 @@ for UUI's unnamed `aspect-[1.6]` demo frame.
 - **`aspect`** — **`auto`** (the viewport tracks the active slide's height) · `square` · `video`
   (16/9) · `banner` (8/5, the frame Untitled UI's own carousel demos use) · `wide` (21/9) ·
   `portrait` (3/4).
-- **`effect`** — **`none`** · `fade` (cross-fade in place; implies one slide per view) · `scale`
-  (off-centre slides shrink slightly, a depth cue for a centred rail).
+- **`effect`** — **`none`** · `fade` · `scale`
+  (off-page slides shrink slightly, a depth cue for a centred rail). **The unit is the PAGE, not the
+  slide:** every slide the current snap shows sits at full size and everything off it is shrunk 8%,
+  so at `slides.perView: 2` both visible cards are full size. Measuring it per slide instead is a
+  category error above `perView: 1` — a snap index is not a slide index (see `engine.ts` § the snap ↔
+  item map), and the earlier version shrank the card ON SCREEN beside the active one while leaving the
+  off-screen one full size. Shown, not owned, is the second half of it: `containScroll: "trimSnaps"`
+  makes the last page overlap its predecessor, so its slides belong to two pages and scaling by
+  ownership would render one full-size card between two shrunk ones. And it is the whole ARC a slide
+  is on screen for, not the nearest page that shows it: a card visible on both sides of a turn holds
+  full size for every frame of it, where measuring to the nearest page dips it to 0.95 at the midpoint
+  and back — a shrink-and-recover on a card that never left the window.
+- **`fade` carries a rail, and what it fades is a PAGE — every column of it.** A page is what it
+  SHOWS, which is not what the snap OWNS: seven slides at `perView: 3` give the registry `[6]` for
+  page 3 while the window is `[4,5,6]`, and `embla-carousel-fade` paints from the registry — so that
+  page lit ONE card and left two thirds of the viewport bare, with the `arrows="overlay"` chip (a
+  surface built for media) stranded on the page background beside it. Trimming or not trimming the
+  snap only chose which edge the hole sat on. **The component lays the page out itself instead**
+  (`Carousel.tsx` § effect: "fade"), from the same `visibleIndexes` window that drives `inert` and the
+  scale ramp — one shared translate per page, so the browser's own pitch is preserved exactly and a
+  variable-width rail lands right for the same reason a uniform one does.
+- **A turn cross-fades two LAYERS, and every element on screen rides one ramp.** Filling a ragged page
+  means page 3 shows `[4,5,6]` where page 2 showed `[3,4,5]` — an overlap, and a shared card is the SAME
+  DOM node, so it cannot be in two columns at once. The page being left is painted at `1 - r`, the page
+  arriving at `r`, and a carried card's arriving half is a **stand-in** — a `cloneNode(true)` in an
+  `inert` overlay (`data-carousel="fade-layer"`) sitting at the column it arrives at, while the real
+  node fades out where it stands. The real node changes column in the single frame `r` reaches 1, where
+  the stand-in it replaces is pixel-identical to it, and the stand-in is removed in that same frame. The
+  stand-in is the ARRIVING half deliberately: it is created at `opacity: 0`, so it can never pop, and
+  **at rest there are none and no overlay in the DOM at all** — a pixel baseline and a consumer's
+  snapshot see the markup that shipped before stand-ins existed. A clone carries attributes, not live
+  state, so ids are stripped from the subtree (a duplicated id would point a real `aria-labelledby` at a
+  ghost) and any `<canvas>` bitmap is copied across. The ramp is INTERPOLATED off the plugin's own
+  progress rather than a CSS transition, so a drag drives it as truthfully as a press.
+- **The two layers composite ADDITIVELY, and that is what makes the window's ink constant.** Every
+  participant carries `mix-blend-mode: plus-lighter` inside an `isolation: isolate` viewport, because
+  two stacked elements at complementary opacity are NOT a cross-fade: source-over gives
+  `αo = r + (1 − r)²`, which is **0.75 at the midpoint** — the page background comes through 25% and the
+  whole window washes out and back. `plus-lighter` is CSS's spelling of the Porter-Duff PLUS operator,
+  so it adds premultiplied colour AND alpha (`αo = min(1, r + (1 − r)) = 1`) and the composite is
+  `r·B + (1 − r)·A` exactly, every pixel and every frame. `isolate` is not optional beside it — with no
+  group to add into, the cards would add to the page and the viewport would bloom. A browser too old for
+  the value ignores the declaration and gets the 25% dip, which is what every other cross-fade on the
+  web already does. Measured per frame on the sink at `perView: 3`, the window's ink is **3.00 on every
+  frame of every turn**, disjoint or overlapping.
+- **Two shapes came before it, and the second is why the ink is now measured.** The shared cards first
+  **GLIDED at `opacity: 1`** — defensible (a card that never leaves the screen has nothing to fade to)
+  and lost to what the turn looks like: one card dissolved, one appeared, and two slid sideways,
+  reported 2026-08-20 as "2 move and only 1 fade". They then did **both halves of the turn**
+  (`|1 − 2r|`), which reads as a blink, and the per-frame trace says why: at frame 12 of the
+  `[3,4,5]` → `[4,5,6]` turn the leaving card was at 0.51 and the arriving one at 0.49 — a correct
+  cross-fade — while the two carried cards had already finished a whole out-and-in at **0.01**, so the
+  window's ink fell from 3.00 to **1.02** and refilled ("sometimes flashing", and "the fade of each item
+  is not fired at the same time" — both literally true). Two more defects in that one expression:
+  `|1 − 2r|` doubles the rate of a ramp that is itself ease-out, so the halves were **12 frames out
+  against 38 back**; and the column switch it existed to hide fired at **9% opacity, not 0** — the ramp
+  moves ~0.09 per frame there — i.e. a faint card sliding 227px sideways. Two things only a browser can
+  see went with the glide: its 48 distinct transforms across one turn, and a FLICKER — the plugin writes
+  `1 - r` onto every slide the leaving page's registry claims, i.e. onto those same shared cards, so they
+  were sampling 0.13 while our rule claimed to hold them at 1. All of it is gated in
+  `tests/visual/carousel-gestures.spec.ts`; jsdom has no rAF contest and could not have caught any of it.
+- **Two settings are pinned under `fade`, with a dev warning naming them.** **`slides.step` takes
+  `slides.perView`**: at `step: 1` the registry is `[[0],[1],[2,3,4]]`, so a page is not a page and
+  page 1 held one card. **`slides.peek` is ignored**: its sliver promises a card that slides in, and
+  here the neighbour is at `opacity: 0`, so it would narrow every slide to advertise nothing.
+- **`loop` is the one fading rail still painted by the plugin alone**, so it is the one that can still
+  show a partial page: a wrapped window (`[6,0,1]`) needs the loop shift the plugin has already
+  cleared out of its slide looper, which is a third layout rather than a branch. A dev warning fires
+  for exactly that shape — `loop` ＋ `perView > 1` ＋ a count that does not divide.
 - **`drag`** — **`snap`** (drag, then settle on a slide) · `free` (momentum, no snap) · `none`.
 - **`align`** — **`start`** · `center` · `end`. No visible effect at one slide per view.
 - **`orientation`** — **`horizontal`** · `vertical`.

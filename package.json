@@ -1,7 +1,7 @@
 {
   "name": "jenosize-ui",
   "version": "0.2.2",
-  "description": "Opinionated React component library \u2014 styled-on-headless on Base UI.",
+  "description": "Opinionated React component library — styled-on-headless on Base UI.",
   "type": "module",
   "license": "MIT",
   "author": "Jenosize",

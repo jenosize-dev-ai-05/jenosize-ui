@@ -58,6 +58,29 @@ describe("visibleIndexes", () => {
     expect(visibleIndexes({ registry: identitySnapRegistry(2), snap: 1, perView: 3, total: 2 })).toEqual([0, 1]);
     expect(visibleIndexes({ registry: identitySnapRegistry(1), snap: 0, perView: 1, total: 1 })).toEqual([0]);
   });
+
+  it("WRAPS while looping instead of clamping — a looping rail never trims", () => {
+    /* The registry is the SAME table (`loop` does not regroup: 4 items, step 3 → `[[0,1,2],[3]]`
+       either way), so the only thing that changes is what the last page is understood to SHOW. Page 2
+       of a looping four-item rail leads with slide 3 and runs off the end into 0 and 1; clamped, it
+       claimed `[1, 2, 3]` — inventing the one slide that is off screen and dropping the one in the
+       MIDDLE of the window. Visible only through `effect="scale"`, which has no second source. */
+    expect(visibleIndexes({ registry: FOUR_BY_THREE, snap: 1, perView: 3, total: 4, loop: true })).toEqual([3, 0, 1]);
+    expect(visibleIndexes({ registry: FOUR_BY_THREE, snap: 0, perView: 3, total: 4, loop: true })).toEqual([0, 1, 2]);
+    expect(visibleIndexes({ registry: SEVEN_BY_THREE, snap: 2, perView: 3, total: 7, loop: true })).toEqual([6, 0, 1]);
+    /* `loop` defaults false, so every un-looped caller and every assertion above is untouched. */
+    expect(visibleIndexes({ registry: FOUR_BY_THREE, snap: 1, perView: 3, total: 4 })).toEqual([1, 2, 3]);
+  });
+
+  it("names no slide twice, even where the window is wider than the track", () => {
+    /* `% total` would fold a 4-wide window over 3 slides back onto slide 0, i.e. report it as both the
+       first and the last card on screen — and the scale pass indexes `showing` by slide, so a repeat
+       is a slide pushed onto its own arc twice. Capped instead, which is what the `< total` filter
+       already does on the trimmed path. */
+    expect(visibleIndexes({ registry: identitySnapRegistry(3), snap: 0, perView: 4, total: 3, loop: true })).toEqual([0, 1, 2]);
+    expect(visibleIndexes({ registry: identitySnapRegistry(2), snap: 1, perView: 3, total: 2, loop: true })).toEqual([1, 0]);
+    expect(visibleIndexes({ registry: [], snap: 0, perView: 3, total: 0, loop: true })).toEqual([]);
+  });
 });
 
 describe("estimateSnapCount", () => {

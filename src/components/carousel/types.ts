@@ -8,7 +8,17 @@ import type * as React from "react";
 
 export type CarouselArrows = "overlay" | "outside" | "below" | "none";
 export type CarouselIndicator = "dot" | "line" | "none";
-export type CarouselIndicatorPlacement = "below" | "overlay";
+/**
+ * Where the indicator strip sits — and both members are named for their relation to the MEDIA, not
+ * for a direction on the page, because the strip follows the travel axis.
+ *
+ * `outside` was spelled `below` until 2026-08-20. That name was only ever true of a horizontal
+ * carousel: the strip mirrors the axis it reports on, so on a vertical one it is a COLUMN beside the
+ * media, and a member called `below` that renders to the right is the naming lie AGENTS §4 spends a
+ * page rejecting. `outside` is also the word `arrows` already uses for "off the media, in a gutter",
+ * so one carousel now has one vocabulary for the two strips it draws.
+ */
+export type CarouselIndicatorPlacement = "outside" | "overlay";
 export type CarouselOrientation = "horizontal" | "vertical";
 export type CarouselAlign = "start" | "center" | "end";
 export type CarouselDrag = "snap" | "free" | "none";
@@ -63,11 +73,18 @@ export interface CarouselAutoplayOptions {
 export interface CarouselSlidesOptions {
   /** Slides visible at once. @default 1 */
   perView?: number;
-  /** Slides advanced per arrow press or snap. @default = perView (a page at a time) */
+  /** Slides advanced per arrow press or snap. **Pinned to `perView` under `effect="fade"`**, which
+   *  cross-fades a whole page and so needs every snap group to BE a whole page.
+   *  @default = perView (a page at a time) */
   step?: number;
-  /** Show a sliver of the neighbouring slide, so the overflow is self-evident. @default false */
+  /** Show a sliver of the neighbouring slide, so the overflow is self-evident. **Which edge it shows
+   *  on is `align`'s** — `start` spends the whole sliver on the right, `end` on the left, and
+   *  `center` splits it across both, but only at an INTERIOR snap: a sliding rail runs on
+   *  `containScroll: "trimSnaps"`, so the first and last snap sit flush against their own edge.
+   *  **Ignored under `effect="fade"`** — the neighbour it would reveal is at `opacity: 0`, so the
+   *  sliver would be blank paper promising a card that never slides in. @default false */
   peek?: boolean;
-  /** Gutter between slides. @default "md" */
+  /** Gutter between slides — 8px · 16px · 24px, paid out of each slide's own box. @default "sm" */
   gap?: CarouselGap;
 }
 

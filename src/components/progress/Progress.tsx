@@ -167,7 +167,7 @@ const VALUE_TEXT = "shrink-0 text-sm font-medium text-tertiary tabular-nums";
 // The floating bubble is a FLOATING surface, so it takes the overlay recipe
 // (`ring-secondary_alt` + `shadow-lg`, per the note in `src/lib/surface.ts`) — not the
 // in-flow card one, which would read flat against the page it hovers over.
-const BUBBLE = "absolute rounded-[10px] bg-primary_alt px-3 py-2 shadow-lg ring-1 ring-secondary_alt ring-inset";
+const BUBBLE = "absolute rounded-lg bg-primary_alt px-2 py-1 shadow-lg ring-1 ring-secondary_alt ring-inset";
 const BUBBLE_TEXT = "text-xs font-semibold text-tertiary tabular-nums";
 
 /** Per-position wrapper + bubble offset. One row per member — every derived class lives here. */

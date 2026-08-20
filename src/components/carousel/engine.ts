@@ -98,6 +98,9 @@ const DURATION = 25;
  * `containScroll` is pinned to `"trimSnaps"` rather than exposed. The visible defect of leaving it
  * unset is a rail that scrolls into empty space past the last card — a snap point that shows nothing.
  * `"trimSnaps"` drops exactly those, which is the only behaviour a house-opinionated carousel wants.
+ * It is what makes a ragged last page OVERLAP its predecessor instead of trailing a hole, and that
+ * overlap is load-bearing for both effects: `scale` reads it as "shown by two pages, owned by one",
+ * and `fade` lays a page out from the same window (see `Carousel.tsx` § effect: "fade").
  *
  * `breakpoints`, `skipSnaps`, `duration` and `direction` are deliberately absent. The first is a
  * media-query→options map, i.e. an arbitrary CSS grammar that would have to surface in a public type;
@@ -188,10 +191,24 @@ export function indexForSnap(registry: readonly (readonly number[])[], snap: num
  * while three slides are on screen. Start-aligned, the leading slide is the group's own lead pushed
  * back by however much the last page had to overlap to avoid empty space — i.e. clamped to
  * `total - perView`.
+ *
+ * **That clamp is the `trimSnaps` rule, and a LOOPING track never trims — it WRAPS.** The last page
+ * of a looping rail does not overlap its predecessor to avoid empty space; it runs off the end and
+ * comes back at slide 0, so its window is contiguous MODULO `total`, not clamped. Four slides
+ * three-at-a-time, looping: page 2 shows `[3, 0, 1]` and the clamp claimed `[1, 2, 3]` — one slide on
+ * screen missing from the answer and one off-screen slide invented. Silent everywhere it is a
+ * fallback (the in-view window is overridden by the engine's own `slidesInView()` a frame later) and
+ * VISIBLE in `effect="scale"`, which has no second source: slide 0's arc was built from page 1 alone,
+ * so the middle card of the wrapped page rendered at 0.95 while its two neighbours stayed at 1.
  */
-export function visibleIndexes(config: { registry: readonly (readonly number[])[]; snap: number; perView: number; total: number }): number[] {
-  const { registry, snap, perView, total } = config;
-  const lead = Math.max(0, Math.min(indexForSnap(registry, snap), total - perView));
+export function visibleIndexes(config: { registry: readonly (readonly number[])[]; snap: number; perView: number; total: number; loop?: boolean }): number[] {
+  const { registry, snap, perView, total, loop = false } = config;
+  if (total <= 0) return [];
+  const raw = indexForSnap(registry, snap);
+  /* Looping, a window WIDER than the track would name a slide twice (`% total` folds it back), so the
+   * length is capped at `total` — the same thing the `< total` filter does on the trimmed path. */
+  if (loop) return Array.from({ length: Math.min(perView, total) }, (_, offset) => (raw + offset) % total);
+  const lead = Math.max(0, Math.min(raw, total - perView));
   return Array.from({ length: perView }, (_, offset) => lead + offset).filter((index) => index < total);
 }
 

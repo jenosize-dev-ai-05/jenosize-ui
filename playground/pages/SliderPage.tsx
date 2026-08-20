@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { Badge, Button, Card, cn, NumberInput, Slider, type SliderOrientation, type SliderSize, type SliderValuePosition } from "../../src";
+import { Badge, Button, Card, cn, NumberInput, Slider, type SliderBand, type SliderOrientation, type SliderSize, type SliderValuePosition } from "../../src";
 import { Volume2Icon } from "../../src/entries/icons";
 import { Category } from "../ui/Category";
 import { CodeBlock } from "../ui/CodeBlock";
@@ -39,6 +39,12 @@ const MARKS_OPTIONS: ReadonlyArray<{ label: string; value: MarksPreset }> = [
   { label: "custom ticks", value: "custom" },
 ];
 
+const BAND_OPTIONS: ReadonlyArray<{ label: string; value: SliderBand }> = [
+  { label: "labels", value: "labels" },
+  { label: "ticks", value: "ticks" },
+  { label: "both", value: "both" },
+];
+
 /**
  * A labelled cell inside a reference block.
  *
@@ -64,6 +70,7 @@ interface SliderCfg {
   range: boolean;
   editable: boolean;
   marks: MarksPreset;
+  band: SliderBand;
   min: number;
   max: number;
   step: number;
@@ -105,6 +112,7 @@ function buildSliderCode(c: SliderCfg): string {
   if (c.editable) p.push(`  editable`);
   if (c.marks === "ends") p.push(`  marks="ends"`);
   else if (c.marks === "custom") p.push(`  marks={[{ value: 0, label: "Off" }, { value: 50 }, { value: 100, label: "Max" }]}`);
+  if (c.band !== "labels") p.push(`  band="${c.band}"`);
   if (c.currency) {
     p.push(`  format={(v) =>`, `    new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(v)`, `  }`);
   }
@@ -121,6 +129,7 @@ function SliderPlayground() {
     range: false,
     editable: false,
     marks: "ends",
+    band: "labels",
     min: 0,
     max: 100,
     step: 1,
@@ -154,6 +163,7 @@ function SliderPlayground() {
     valuePosition: cfg.position,
     editable: cfg.editable,
     marks: cfg.marks === "none" ? undefined : cfg.marks === "ends" ? ("ends" as const) : CUSTOM_MARKS,
+    band: cfg.band,
     format: cfg.currency ? money : undefined,
     fullWidth: cfg.fullWidth,
     className: cfg.orientation === "vertical" ? "h-56" : undefined,
@@ -185,6 +195,13 @@ function SliderPlayground() {
             onChange={(v) => set("editable", v)}
           />
           <ControlSelect label="Marks" value={cfg.marks} options={MARKS_OPTIONS} onChange={(v) => set("marks", v)} />
+          <ControlSelect
+            label="Band"
+            value={cfg.band}
+            options={BAND_OPTIONS}
+            onChange={(v) => set("band", v)}
+            hint={cfg.marks === "none" ? "Needs marks — there are no positions to show" : "What each mark position shows"}
+          />
           <NumberInput label="Min" value={cfg.min} onValueChange={(v) => set("min", v ?? 0)} step={1} />
           <NumberInput label="Max" value={cfg.max} onValueChange={(v) => set("max", v ?? 100)} step={1} />
           <NumberInput label="Step" value={cfg.step} onValueChange={(v) => set("step", v ?? 1)} min={1} step={1} />
@@ -223,6 +240,7 @@ const TIER_CODE = `{/* An ORDINAL slider: the stops are the scale. The track is 
   ]}
   defaultValue={300}
   valuePosition="top-floating"
+  band="both"
   onValueChange={(seats) => setSeats(seats)}
 />`;
 
@@ -252,7 +270,7 @@ function PricingTierStory() {
     <ExampleBlock
       hero
       title="Pricing tier"
-      description='The case that makes ordinal mode worth having. Five stops in equal segments — not a numeric range with a step of 100, because the last tier has no number. “500+” is a LABEL, and a numeric max cannot say it. onValueChange emits the stop&apos;s own value (150, 300, … or the string "unlimited"), never the index.'
+      description='The case that makes ordinal mode worth having. Five stops in equal segments — not a numeric range with a step of 100, because the last tier has no number. “500+” is a LABEL, and a numeric max cannot say it. onValueChange emits the stop&apos;s own value (150, 300, … or the string "unlimited"), never the index. band="both" puts a notch above each stop label, so a reader can map the label to the position it marks.'
       code={TIER_CODE}
     >
       <Card variant="outlined" padding="lg" className="flex w-full max-w-md flex-col gap-6">
@@ -261,7 +279,7 @@ function PricingTierStory() {
           <p className="text-display-xs font-semibold text-primary tabular-nums">{TIER_PRICE[String(seats)]}</p>
         </div>
 
-        <Slider label="Team size" stops={TIERS} value={seats} onValueChange={(value) => setSeats(value as Tier)} valuePosition="top-floating" />
+        <Slider label="Team size" stops={TIERS} value={seats} onValueChange={(value) => setSeats(value as Tier)} valuePosition="top-floating" band="both" />
 
         <div className="flex items-center gap-3">
           <Button variant="primary" size="sm">
@@ -290,7 +308,7 @@ interface UnevenCfg {
   labels: boolean;
 }
 
-const SEAT_LABELS: Record<number, string> = { 150: "150 Users", 300: "300 Users", 400: "400 Users", 500: "500 Users", 1000: "500+" };
+const SEAT_LABELS: Record<number, string> = { 10: "10 Users", 150: "150 Users", 300: "300 Users", 400: "400 Users", 500: "500 Users", 1000: "500+" };
 
 /** ONE source for the preview and its code — the anchors are built here and serialized below, so
  *  the two cannot drift (AGENTS §9 rule (b)). */
@@ -301,7 +319,7 @@ function seatAnchors(c: UnevenCfg) {
     // A band's grid is declared on the anchor that OPENS it — 500, never 1000.
     step: value === 500 && c.tail !== "1" ? Number(c.tail) : undefined,
   });
-  return [{ value: 0 }, edge(150), edge(300), edge(400), edge(500), edge(1000)] as const;
+  return [edge(10), edge(150), edge(300), edge(400), edge(500), edge(1000)] as const;
 }
 
 function buildUnevenCode(c: UnevenCfg): string {
@@ -332,7 +350,7 @@ function UnevenBandsStory() {
   return (
     <StoryPlayground
       title="Uneven bands, one step apart"
-      description="A tier filter whose stops are unevenly spaced in VALUE and evenly spaced on the TRACK. Six anchors draw five bands of 20% each, so 0…150 and 300…400 occupy the same width while holding 150 and 100 values — the grid is uniform, the geometry is not. Drag slowly through the first band and then the third: the same pixel travel buys you fewer numbers in the wider one. Arrow keys move one step wherever you are, which no single Base UI step could do, so this mode owns its keyboard. Then set the tail's step to 500 and watch 500…1000 collapse to its two boundaries — that is how a “500+” cap is written, without inventing a number for it."
+      description="A tier filter whose stops are unevenly spaced in VALUE and evenly spaced on the TRACK. Six anchors draw five bands of 20% each, so 10…150 and 300…400 occupy the same width while holding 140 and 100 values — the grid is uniform, the geometry is not. Drag slowly through the first band and then the third: the same pixel travel buys you fewer numbers in the wider one. Arrow keys move one step wherever you are, which no single Base UI step could do, so this mode owns its keyboard. Then set the tail's step to 500 and watch 500…1000 collapse to its two boundaries — that is how a “500+” cap is written, without inventing a number for it."
       layout="stack"
       controlColumns={3}
       stageClassName="min-h-[180px] items-center px-8"
@@ -350,7 +368,7 @@ function UnevenBandsStory() {
       }
       controls={
         <>
-          <NumberInput label="Value" value={cfg.value} onValueChange={(v) => set("value", v ?? 0)} min={0} max={1000} step={1} />
+          <NumberInput label="Value" value={cfg.value} onValueChange={(v) => set("value", v ?? 10)} min={10} max={1000} step={1} />
           <ControlSelect label="The tail's step" value={cfg.tail} options={TAIL_OPTIONS} onChange={(v) => set("tail", v)} />
           <ControlToggle label="Labels" hint="An anchor with no label is a bare notch" checked={cfg.labels} onChange={(v) => set("labels", v)} />
         </>
@@ -900,6 +918,63 @@ const MARKS_CODE = `{/* "ends" — the min/max shorthand, formatted */}
 {/* every mark labelled */}
 <Slider aria-label="Named" marks={[{ value: 0, label: "None" }, { value: 33, label: "Low" }, { value: 66, label: "High" }, { value: 100, label: "All" }]} defaultValue={33} />`;
 
+/** The four stops the `band` block renders. The SHOWN snippet inlines them verbatim (AGENTS §9
+ *  rule (a) — a reader can only paste what they can see), so preview and code cannot drift. */
+const BAND_TIERS = [
+  { value: 150, label: "150 Users" },
+  { value: 300, label: "300 Users" },
+  { value: 500, label: "500 Users" },
+  { value: "unlimited", label: "500+" },
+] as const;
+
+const BAND_CODE = `{/* "labels" — the default. A position with a label shows it; one
+    without shows a bare notch. */}
+<Slider
+  aria-label="Labels"
+  stops={[
+    { value: 150, label: "150 Users" },
+    { value: 300, label: "300 Users" },
+    { value: 500, label: "500 Users" },
+    { value: "unlimited", label: "500+" },
+  ]}
+  defaultValue={300}
+/>
+
+{/* "ticks" — the labels are suppressed. The only way ORDINAL mode can draw a
+    bare ruler: a stop's label is required, so it cannot omit its way to one. */}
+<Slider
+  aria-label="Ticks"
+  stops={[
+    { value: 150, label: "150 Users" },
+    { value: 300, label: "300 Users" },
+    { value: 500, label: "500 Users" },
+    { value: "unlimited", label: "500+" },
+  ]}
+  defaultValue={300}
+  band="ticks"
+/>
+
+{/* "both" — a notch AND its label. The END notch centres on its own label,
+    because the first and last label stay flush so the band cannot overflow. */}
+<Slider
+  aria-label="Both"
+  stops={[
+    { value: 150, label: "150 Users" },
+    { value: 300, label: "300 Users" },
+    { value: 500, label: "500 Users" },
+    { value: "unlimited", label: "500+" },
+  ]}
+  defaultValue={300}
+  band="both"
+/>
+
+{/* It reads whichever channel the mode has — here numeric marks, and the
+    anchors of an uneven scale behave the same way. */}
+<Slider aria-label="Numeric" marks={[{ value: 0, label: "Off" }, { value: 50, label: "Half" }, { value: 100, label: "Max" }]} defaultValue={50} band="both" />
+
+{/* Vertical mirrors it — the notch sits beside its label, not above it. */}
+<Slider aria-label="Vertical" orientation="vertical" marks="ends" defaultValue={62} band="both" className="h-48" />`;
+
 const ANCHORS_CODE = `{/* An UNEVEN scale. The list answers min, max AND marks, so none of the three
     exists here: the first anchor IS the minimum, the last IS the maximum, and
     every boundary is drawn. An anchor with no label is a bare notch. */}
@@ -1080,6 +1155,40 @@ export function SliderPage() {
               ]}
               defaultValue={33}
             />
+          </Row>
+        </div>
+      </ExampleBlock>
+
+      <ExampleBlock
+        title="The band"
+        description="The band's positions come from whichever channel the mode has — the stops, the anchors, or numeric marks — and band says what each one SHOWS. It is a union, not a pair of booleans: “notches only” gets the name ticks, and the default is a real member. ticks is the only bare ruler ordinal mode can draw, since a stop's label is required. At both, an END notch centres on its own label rather than on the exact 0% / 100%, because the first and last label keep the flush alignment that stops the band overflowing the track — every interior notch is on its true percentage."
+        code={BAND_CODE}
+        align="start"
+      >
+        <div className="flex w-full max-w-md flex-col gap-8">
+          <Row label='band="labels" — the default'>
+            <Slider aria-label="Labels" stops={BAND_TIERS} defaultValue={300} />
+          </Row>
+          <Row label='band="ticks" — the labels drop; the readout still says them'>
+            <Slider aria-label="Ticks" stops={BAND_TIERS} defaultValue={300} band="ticks" />
+          </Row>
+          <Row label='band="both" — a notch above each label, the ends centred on theirs'>
+            <Slider aria-label="Both" stops={BAND_TIERS} defaultValue={300} band="both" />
+          </Row>
+          <Row label='band="both" on numeric marks — the same prop, a different channel'>
+            <Slider
+              aria-label="Numeric"
+              marks={[
+                { value: 0, label: "Off" },
+                { value: 50, label: "Half" },
+                { value: 100, label: "Max" },
+              ]}
+              defaultValue={50}
+              band="both"
+            />
+          </Row>
+          <Row label='band="both" vertical — the notch sits beside its label'>
+            <Slider aria-label="Vertical" orientation="vertical" marks="ends" defaultValue={62} band="both" className="h-48" />
           </Row>
         </div>
       </ExampleBlock>

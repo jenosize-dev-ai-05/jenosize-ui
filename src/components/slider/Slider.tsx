@@ -42,6 +42,21 @@ export type SliderSize = "sm" | "md" | "lg";
  */
 export type SliderValuePosition = "none" | "bottom" | "top-floating";
 
+/**
+ * What the band under the track shows at each of its positions.
+ *
+ * The band has ONE slot per position and until now it had one occupant: a label where the position
+ * carried one, a bare notch where it did not. `both` is what lifts that — a tick AND its label, the
+ * ruler under a pricing ladder — and once the two can coexist, "notches only" needs a name of its
+ * own rather than being the unspellable state between two booleans (AGENTS §4).
+ *
+ * `labels` is the default and is byte-identical to what shipped before this prop existed.
+ *
+ * `ticks` is the only way ORDINAL mode can draw a bare ruler: a {@link SliderStop}'s `label` is
+ * required, so unlike a {@link SliderMark} it can never omit its way to a notch.
+ */
+export type SliderBand = "labels" | "ticks" | "both";
+
 /** Which way the track runs. */
 export type SliderOrientation = "horizontal" | "vertical";
 
@@ -111,6 +126,20 @@ export interface SliderBaseProps {
   orientation?: SliderOrientation;
   /** Where the value reads, relative to the track. @default "none" */
   valuePosition?: SliderValuePosition;
+  /**
+   * What the band under the track shows — labels (the default), notches only, or both.
+   *
+   * Applies to whichever channel feeds the band in this mode: `stops`, `anchors`, or numeric
+   * `marks`. With no band at all — numeric mode without `marks` — there is nothing to show and
+   * anything but `"labels"` warns.
+   *
+   * At `"both"` the notch of an END position sits under the CENTRE OF ITS OWN LABEL rather than at
+   * the exact 0 % / 100 %, because the first and last label stay flush so the band never overflows
+   * the track. Every interior notch is on its true percentage.
+   *
+   * @default "labels"
+   */
+  band?: SliderBand;
   /** Override the component's own copy — the two range-thumb names and the editable input's. */
   labels?: SliderLabels;
   /** Identifies the field when a form is submitted. */
@@ -358,8 +387,12 @@ const ROOT: Record<SliderOrientation, string> = {
  * Every readout is absolutely positioned off the TRACK so it can follow the thumb, which means it
  * contributes nothing to the control's box and overhangs whatever sits next to it. Both positions
  * needed this and both were found by looking rather than reasoning:
- *   · `top-floating` reaches ~40px above the track (a 32px bubble plus its 8px offset) and landed on
- *     the field `label`, which sits 6px above it — visible only when the value is near `min`.
+ *   · `top-floating` reaches exactly its own box above the hit band — a 24px bubble sitting ON the
+ *     band's top edge (`top-0`), so 24px is the whole reservation. It used to be a 32px bubble at an
+ *     8px offset, i.e. 40px, which landed on the field `label` 6px above it (visible only near
+ *     `min`) and, once cleared, read as a tall empty strip between the label and the track: the band
+ *     is `h-6` with a 6px rail centred in it, so an 8px offset is 17px of daylight above the RAIL,
+ *     which is what the eye measures. Anchoring to the band edge makes that 9px.
  *   · `bottom` reaches ~26px below (a 6px offset plus a 20px line box) and landed on whatever
  *     followed. Two sliders stacked with a `gap-10` between them read as ~16px apart, and the second
  *     one's caption looked like it belonged to the first.
@@ -377,7 +410,7 @@ function readoutClearance(orientation: SliderOrientation, valuePosition: SliderV
   // Vertical puts every readout on the cross axis, the same side the band takes.
   if (orientation === "vertical") return !hasBand && "pr-16";
   // A band always sits BELOW the track, so it can only ever cover the `bottom` readout.
-  if (valuePosition === "top-floating") return "pt-10";
+  if (valuePosition === "top-floating") return "pt-6";
   return !hasBand && "pb-7";
 }
 
@@ -413,7 +446,7 @@ const THUMB: Record<SliderSize, string> = { sm: "size-3", md: "size-4.5", lg: "s
  * + `shadow-lg`, per the note in `src/lib/surface.ts`. Deliberately the SAME recipe as
  * `Progress`'s bubble (`Progress.tsx`): the library has one bubble, and the reference's own
  * (`rounded-lg bg-primary px-2 py-1.5 … shadow-lg ring-1 ring-secondary_alt`) is near-identical. */
-const BUBBLE = "absolute rounded-[10px] bg-primary_alt px-3 py-2 shadow-lg ring-1 ring-secondary_alt ring-inset";
+const BUBBLE = "absolute rounded-lg bg-primary_alt px-2 py-1 shadow-lg ring-1 ring-secondary_alt ring-inset";
 const BUBBLE_TEXT = "text-xs font-semibold text-tertiary tabular-nums";
 /** The in-flow readout under the track — plain text, no surface. */
 const PLAIN_TEXT = "absolute text-sm font-medium text-primary tabular-nums";
@@ -423,13 +456,18 @@ const PLAIN_TEXT = "absolute text-sm font-medium text-primary tabular-nums";
 const READOUT_OFFSET: Record<SliderValuePosition, Record<SliderOrientation, string>> = {
   none: { horizontal: "", vertical: "" },
   bottom: { horizontal: "top-full mt-1.5 -translate-x-1/2", vertical: "left-full ml-3 translate-y-1/2" },
-  "top-floating": { horizontal: "-top-2 -translate-x-1/2 -translate-y-full", vertical: "left-full ml-3 translate-y-1/2" },
+  "top-floating": { horizontal: "top-0 -translate-x-1/2 -translate-y-full", vertical: "left-full ml-3 translate-y-1/2" },
 };
 
-/** The band under the track that carries marks / option labels. */
-const MARK_BAND: Record<SliderOrientation, string> = {
-  horizontal: "relative h-5 w-full",
-  vertical: "relative ml-2 h-full w-max",
+/* The band under the track that carries marks / option labels.
+ *
+ * Its main-axis size is CONSTANT within a `band` mode (see the note at the render) but grows for
+ * `both`, which genuinely stacks two things where the other two modes stack one: the label reserves
+ * 5px (`MARK_STACK`) ahead of its own 16px `text-xs` line, and `h-5`'s 4px of slack carries over.
+ * 5 + 16 + 4 = 25. */
+const MARK_BAND: Record<SliderOrientation, Record<"flat" | "stacked", string>> = {
+  horizontal: { flat: "relative h-5 w-full", stacked: "relative h-6.25 w-full" },
+  vertical: { flat: "relative ml-2 h-full w-max", stacked: "relative ml-2 h-full w-max" },
 };
 
 /* A readout that FOLLOWS the thumb is absolutely positioned off the track and can land exactly where
@@ -447,15 +485,78 @@ function markBandClear(orientation: SliderOrientation, valuePosition: SliderValu
 const MARK_TEXT = "absolute text-xs whitespace-nowrap";
 
 /* A tick is not a RULE (`src/lib/rule.ts` owns dividers, separators and connectors) — it is a scale
- * notch, and it only renders where a mark has no label of its own to be the mark.
+ * notch. At `band="labels"` it renders only where a mark has no label of its own to be the mark; at
+ * `"ticks"` it IS the band; at `"both"` it sits above a label that has one.
  *
- * `fg-quaternary`, NOT `bg-quaternary`: a tick is a non-text FOREGROUND bar, which is the family
- * `fg-*` names (AGENTS §7). The rail's own `bg-quaternary` reads at 6px and vanished at 2px — in
- * dark it was invisible against the page. */
-const MARK_TICK: Record<SliderOrientation, string> = {
-  horizontal: "absolute top-0 h-2 w-0.5 rounded-full bg-fg-quaternary",
-  vertical: "absolute left-0 h-0.5 w-2 rounded-full bg-fg-quaternary",
+ * **A notch MIRRORS THE BAR.** It is `bg-quaternary` — the rail's own role, 2px on its thin axis —
+ * because that is what a notch IS: the scale the bar is drawn on, marked. Reading as a second,
+ * darker mark beside the thing it belongs to was the tell that it had the wrong role.
+ *
+ * _(The ROLE is what changed; the 2px is what shipped first and what it came back to, having been
+ * tried at 1px in between — at the bar's own weight a hairline reads as an artefact of the rail
+ * rather than as a mark on it. This REPLACES `fg-quaternary`, whose case was "a tick is a non-text FOREGROUND bar, and
+ * the rail's own role vanished at 2px — in dark it was invisible against the page". The second half
+ * is measurably false: against the page, `bg-quaternary` is 1.26 in light and **1.91 in dark**,
+ * where `border-secondary` — the hairline edge this library draws EVERYWHERE — is 1.26 and 1.31. A
+ * notch at the bar's own role is therefore no fainter than every other edge we ship, and in dark it
+ * is stronger. `fg-quaternary` measured 2.58 / 2.53: not a contrast floor either, just heavier. No
+ * WCAG minimum is in play — the whole band is `aria-hidden` and every mark's text is already in the
+ * thumb's `aria-valuetext`, so a notch is decoration over information that is announced elsewhere.)_
+ *
+ * **Square ends, not `rounded-full`.** This one is now a PREFERENCE, and says so rather than keeping
+ * a reason that has expired: it was forced at 1px, where a full radius clamps to 0.5px and both caps
+ * become subpixel arcs the compositor washes out (an 8px notch reading as 6px with soft tips — the
+ * same lesson the `dot` texture's 3px box records from the other side, `src/lib/rule.ts`). At 2px the
+ * radius clamps to a legible 1px, so nothing is forced; square stays because a ruler mark reads as a
+ * mark, and because it is the drawing that was reviewed. Restoring `rounded-full` is a one-word
+ * change with no geometry behind it either way.
+ *
+ * ONE drawing, two anchors. The paint and the thin-axis geometry are shared so a notch cannot come
+ * out 1px in one mode and 2px in another; only what it is positioned AGAINST differs. */
+const MARK_TICK_PAINT: Record<SliderOrientation, string> = {
+  horizontal: "h-2 w-0.5 bg-quaternary",
+  vertical: "h-0.5 w-2 bg-quaternary",
 };
+
+/* How far a notch is pulled back TOWARD the bar, out of the band's own box.
+ *
+ * The band begins where `Slider.Control` ends, and the control is a constant 24px hit band with a
+ * 4/6/8px rail centred in it — so the band's top edge is already 8–10px clear of the paint the notch
+ * is marking, and a notch anchored there read as a detached second row rather than as the bar's own
+ * scale. Pulling back 5px lands it ~4px under the rail at `md`.
+ *
+ * The overshoot paints inside the control's lower dead zone, which is empty at every size — but the
+ * band is a LATER sibling, so it would take the press. `pointer-events-none` on the band is what
+ * keeps `Slider.Control` the only press target; nothing in there is interactive. */
+const MARK_TICK_PULL: Record<SliderOrientation, string> = { horizontal: "-top-1.25", vertical: "-left-1.25" };
+
+/** A tick that is the slot's only occupant — placed along the track by its own percentage. */
+const MARK_TICK: Record<SliderOrientation, string> = {
+  horizontal: cn("absolute", MARK_TICK_PULL.horizontal, MARK_TICK_PAINT.horizontal),
+  vertical: cn("absolute", MARK_TICK_PULL.vertical, MARK_TICK_PAINT.vertical),
+};
+
+/* A tick that SHARES its slot with a label, and is therefore a CHILD of that label rather than a
+ * percent-positioned sibling. That is the whole trick, and it is what buys the decided behaviour
+ * with no measurement: the label span is already `absolute`, so it is this tick's containing block
+ * and `left-1/2` resolves against the LABEL's box.
+ *   · an interior label is centred on its percentage ⇒ its tick lands on the true percentage;
+ *   · an END label stays flush (`markAlign`) so the band never overflows the track ⇒ its tick shifts
+ *     inward to that label's centre, which is the reading a flush label wants.
+ * A sibling could not do it: the label's width is arbitrary text, unknown until layout. */
+const MARK_TICK_INLINE: Record<SliderOrientation, string> = {
+  horizontal: cn("absolute left-1/2 -translate-x-1/2", MARK_TICK_PULL.horizontal, MARK_TICK_PAINT.horizontal),
+  vertical: cn("absolute top-1/2 -translate-y-1/2", MARK_TICK_PULL.vertical, MARK_TICK_PAINT.vertical),
+};
+
+/* What a label reserves for the tick stacked with it. Padding, not a `top-*` offset on the tick,
+ * because an absolute child resolves its offsets against the PADDING box — so one value both makes
+ * the room and gives `MARK_TICK_PULL` the same origin the standalone tick measures from, which is
+ * what stops a mixed band drawing its labelled and unlabelled notches at two different heights.
+ *
+ * 5px, so the 2px of daylight between the notch and its text survives the pull: the notch now ends
+ * 3px into the band instead of 8px. */
+const MARK_STACK: Record<SliderOrientation, string> = { horizontal: "pt-1.25", vertical: "pl-1.25" };
 
 /* ────────────────────────────────────────────────────────────── helpers */
 
@@ -622,6 +723,8 @@ interface SliderReadoutProps {
   /** Options mode: every label the stop can display, measured exactly. */
   candidates: readonly string[] | null;
   editable: boolean;
+  /** This thumb is the one the reader is on — focused, or mid-drag. Raises the readout's paint. */
+  active: boolean;
   editLabel: string;
   onEditCommit: (raw: string) => void;
 }
@@ -647,7 +750,7 @@ interface SliderReadoutProps {
  * `thumbAlignment` stays `"center"`), so no measuring, no refs, no ResizeObserver.
  */
 function SliderReadout(props: SliderReadoutProps) {
-  const { text, editSeed, percent, position, orientation, widthFloor, candidates, editable, editLabel, onEditCommit } = props;
+  const { text, editSeed, percent, position, orientation, widthFloor, candidates, editable, active, editLabel, onEditCommit } = props;
   const [draft, setDraft] = React.useState<string | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const editing = draft !== null;
@@ -656,6 +759,12 @@ function SliderReadout(props: SliderReadoutProps) {
     if (editing) inputRef.current?.select();
   }, [editing]);
 
+  /* Two readouts on one track OVERLAP whenever the thumbs come close, and DOM order alone decides
+     which one wins — so the reader's own bubble was painted UNDER its neighbour's for every value
+     below it. The one being read (focused thumb, mid-drag thumb) or WRITTEN (the open editor) is the
+     one that has to be legible, so it takes the stack. `editing` is the editable half of that: the
+     editor steals focus FROM the thumb, so `active` goes false the moment the input opens. */
+  const raised = active || editing ? "z-10" : undefined;
   const offset = READOUT_OFFSET[position][orientation];
   const anchor = orientation === "vertical" ? { bottom: `${percent}%` } : { left: `${percent}%` };
   const floor = candidates === null ? { minWidth: `${widthFloor}ch` } : undefined;
@@ -675,7 +784,7 @@ function SliderReadout(props: SliderReadoutProps) {
   if (position === "bottom") {
     /* No surface, so the element's box IS its content box — the floor can sit on it directly. */
     return (
-      <span aria-hidden="true" className={cn(PLAIN_TEXT, offset, "pointer-events-none")} style={{ ...anchor, ...floor }}>
+      <span aria-hidden="true" className={cn(PLAIN_TEXT, offset, raised, "pointer-events-none")} style={{ ...anchor, ...floor }}>
         {body}
       </span>
     );
@@ -695,7 +804,7 @@ function SliderReadout(props: SliderReadoutProps) {
 
   if (!editable) {
     return (
-      <span aria-hidden="true" className={cn(BUBBLE, BUBBLE_TEXT, offset, "pointer-events-none")} style={{ ...anchor }}>
+      <span aria-hidden="true" className={cn(BUBBLE, BUBBLE_TEXT, offset, raised, "pointer-events-none")} style={{ ...anchor }}>
         {bubbleBody}
       </span>
     );
@@ -709,10 +818,10 @@ function SliderReadout(props: SliderReadoutProps) {
     return (
       /* `BUBBLE_TEXT` and `flex` are both HEIGHT, not decoration. Without the text class the wrapper
          keeps the inherited 16px/24px font, and its line-box STRUT — not the 18px input — sets the
-         height, so the bubble grew 34px → 40px the moment it took focus; without `flex` the input is
+         height, so the bubble grew 26px → 32px the moment it took focus; without `flex` the input is
          an inline-block on the baseline and the strut's descender adds the same kind of gap. As a
          flex line there is no strut and no baseline: the box is exactly the input's 18px + `py-2`. */
-      <span className={cn(BUBBLE, BUBBLE_TEXT, offset, "flex items-center")} style={{ ...anchor }} onPointerDown={stop}>
+      <span className={cn(BUBBLE, BUBBLE_TEXT, offset, raised, "flex items-center")} style={{ ...anchor }} onPointerDown={stop}>
         <input
           ref={inputRef}
           type="text"
@@ -752,7 +861,7 @@ function SliderReadout(props: SliderReadoutProps) {
       // mark and a grouping comma before typing a digit, which is the whole ergonomic case for
       // typing over dragging. The parse below still tolerates both, for a paste.
       onFocus={() => setDraft(String(editSeed))}
-      className={cn(BUBBLE, BUBBLE_TEXT, offset, "cursor-text outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2")}
+      className={cn(BUBBLE, BUBBLE_TEXT, offset, raised, "cursor-text outline-focus-ring focus-visible:outline-2 focus-visible:outline-offset-2")}
       style={{ ...anchor }}
     >
       {bubbleBody}
@@ -810,6 +919,7 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
     size = "md",
     orientation = "horizontal",
     valuePosition = "none",
+    band: bandMode = "labels",
     labels,
     name,
     form,
@@ -912,6 +1022,12 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
   // `min === max` and runs BACKWARDS when `min > max`, so the fill would paint right-to-left with no
   // error anywhere. Reported rather than swapped — swapping honours a call nobody meant to make.
   if (!isOrdinal && !hasAnchors && max <= min) devWarn(`<Slider> \`max\` (${max}) must be greater than \`min\` (${min}).`);
+  // `band` decides what the band SHOWS; something else has to say where its positions are. Numeric
+  // mode without `marks` has no band at all, so the prop would be absorbed in silence — the exact
+  // case AGENTS §4 owes a warning for.
+  if (bandMode !== "labels" && !isOrdinal && !hasAnchors && marks === undefined) {
+    devWarn(`<Slider> \`band="${bandMode}"\` has no band to draw — a numeric scale needs \`marks\` to say where its positions are.`);
+  }
   // `editable` only has a surface to live in when there IS a bubble. Reported and downgraded to
   // read-only rather than silently forcing one to appear, which would override a stated decision.
   if (editableProp && valuePosition !== "top-floating") {
@@ -990,6 +1106,12 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
 
   /* Seeded ONCE, which is what `defaultValue` means. A controlled slider never reads this. */
   const [uncontrolled, setUncontrolled] = React.useState<readonly number[]>(() => toNumbers(props.defaultValue) ?? [min]);
+  /* Which thumb the reader is ON — focus or a press, whichever came first. It exists only to decide
+     which of two OVERLAPPING readouts paints on top; nothing about the value depends on it, so a
+     stale `null` is a cosmetic no-op rather than a bug. A press is tracked as well as focus because
+     the two are not the same event on every platform (Safari does not focus a button on mousedown),
+     and a drag with no focus would otherwise leave the moving bubble underneath the parked one. */
+  const [activeIndex, setActiveIndex] = React.useState<number | null>(null);
   const values = controlledNumbers ?? uncontrolled;
   const isRange = values.length > 1;
 
@@ -1101,8 +1223,10 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
   const candidates = React.useMemo(() => (isOrdinal ? stops.map((stop) => stop.label) : null), [isOrdinal, stops]);
   const widthFloor = React.useMemo(() => (isOrdinal ? 0 : longest([readoutOf(min), readoutOf(max)])), [isOrdinal, readoutOf, min, max]);
 
-  /* ── the mark band ────────────────────────────────────────────────────── */
-  const band = React.useMemo<readonly { key: string; percent: number; label: React.ReactNode; disabled: boolean }[] | null>(() => {
+  /* ── the mark band ──────────────────────────────────────────────────────
+   * One SLOT per position, whatever fed it. `bandMode` decides the occupants; this decides where
+   * the slots are. */
+  const slots = React.useMemo<readonly { key: string; percent: number; label: React.ReactNode; disabled: boolean }[] | null>(() => {
     if (isOrdinal) {
       return stops.map((stop, index) => ({
         key: `${String(stop.value)}-${index}`,
@@ -1161,7 +1285,7 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
       className={className}
     >
       <BaseSlider.Root
-        className={cn(ROOT[orientation], readoutClearance(orientation, valuePosition, band !== null))}
+        className={cn(ROOT[orientation], readoutClearance(orientation, valuePosition, slots !== null))}
         value={numericValue}
         min={min}
         max={max}
@@ -1196,6 +1320,9 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
               key={index}
               index={index}
               className={cn(THUMB_BASE, THUMB[size])}
+              onFocus={() => setActiveIndex(index)}
+              onBlur={() => setActiveIndex((current) => (current === index ? null : current))}
+              onPointerDown={() => setActiveIndex(index)}
               // A single thumb inherits the field label; a range's two must say WHICH end they are,
               // and these are the translatable strings that do it.
               getAriaLabel={isRange ? (at) => (at === 0 ? t.minimum : t.maximum) : null}
@@ -1268,6 +1395,7 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
                   widthFloor={widthFloor}
                   candidates={candidates}
                   editable={editable}
+                  active={activeIndex === index}
                   editLabel={t.editValue}
                   onEditCommit={(raw) => {
                     // A formatted readout can carry grouping separators and a currency mark; the
@@ -1294,12 +1422,24 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
               ))}
         </BaseSlider.Control>
 
-        {band === null ? null : (
+        {slots === null ? null : (
           /* The band reserves its height whether or not its marks carry text, so toggling `marks`
-             on a live control never jumps the form row around it. */
-          <div aria-hidden="true" className={cn(MARK_BAND[orientation], markBandClear(orientation, valuePosition))}>
-            {band.map((mark) =>
-              mark.label === null || mark.label === undefined ? (
+             on a live control never jumps the form row around it. `both` is the one mode that
+             reserves MORE, because it is the one that genuinely stacks two occupants. */
+          <div
+            aria-hidden="true"
+            className={cn(
+              MARK_BAND[orientation][bandMode === "both" ? "stacked" : "flat"],
+              // A notch is pulled back INTO the control's dead zone, and the band is a later
+              // sibling — so without this it would take a press meant for the track.
+              "pointer-events-none",
+              markBandClear(orientation, valuePosition)
+            )}
+          >
+            {slots.map((mark) =>
+              /* No label to draw — either the slot never had one, or `ticks` suppressed it. Then
+                 the tick IS the slot, and it takes the slot's own percentage. */
+              bandMode === "ticks" || mark.label === null || mark.label === undefined ? (
                 <span
                   key={mark.key}
                   className={cn(MARK_TICK[orientation], markAlign(mark.percent, orientation))}
@@ -1308,9 +1448,15 @@ export function Slider(props: SliderAnyProps): React.JSX.Element {
               ) : (
                 <span
                   key={mark.key}
-                  className={cn(MARK_TEXT, markAlign(mark.percent, orientation), mark.disabled ? "text-quaternary" : "text-tertiary")}
+                  className={cn(
+                    MARK_TEXT,
+                    markAlign(mark.percent, orientation),
+                    bandMode === "both" && MARK_STACK[orientation],
+                    mark.disabled ? "text-quaternary" : "text-tertiary"
+                  )}
                   style={orientation === "vertical" ? { bottom: `${mark.percent}%` } : { left: `${mark.percent}%` }}
                 >
+                  {bandMode === "both" ? <span className={MARK_TICK_INLINE[orientation]} /> : null}
                   {mark.label}
                 </span>
               )

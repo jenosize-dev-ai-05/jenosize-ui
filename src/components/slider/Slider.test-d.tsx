@@ -135,6 +135,18 @@ export function Probe() {
       {/* @ts-expect-error a single thumb emits a number, which has no `at` */}
       <Slider aria-label="Level" defaultValue={50} onValueChange={(value) => value.at(0)} />
 
+      {/* ── `band` is shared chrome, so it reaches ALL THREE modes ─────────
+          It rides `SliderBaseProps`, not a mode branch: it says what the band SHOWS, and all three
+          modes have one. Ordinal is the reason it exists at all — a stop's `label` is required, so
+          `band` is the only way that mode can draw a notch. */}
+      <Slider aria-label="Tier" stops={TIERS} defaultValue={300} band="both" />
+      <Slider aria-label="Seats" anchors={SEATS} defaultValue={186} band="both" />
+      <Slider aria-label="Level" defaultValue={50} marks="ends" band="ticks" />
+      {/* @ts-expect-error `band` is a closed union — a boolean would make "neither" unspellable */}
+      <Slider aria-label="Tier" stops={TIERS} defaultValue={300} band />
+      {/* @ts-expect-error "notches" is not a member; the ticks-only state is named `ticks` */}
+      <Slider aria-label="Tier" stops={TIERS} defaultValue={300} band="notches" />
+
       {/* ── the chrome accepts no arbitrary style, and no children ─────────── */}
       {/* @ts-expect-error there are no public parts, so there is nothing to nest */}
       <Slider aria-label="Level" defaultValue={50}>
