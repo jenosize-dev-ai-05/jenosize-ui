@@ -110,6 +110,14 @@ const SYNTAX = ["keyword", "string", "comment", "name", "value"];
  * Reversing an entry requires a measurement, not a preference. */
 const ACCEPTED_NON_TEXT = new Map([
   [
+    "bg-quaternary|bg-primary",
+    {
+      ratio: { light: 1.26, dark: 1.91 },
+      why: "The carousel's IDLE indicator pip — Untitled UI's own value for it (`pagination-dot.tsx` / `-line.tsx` paint `bg-quaternary`). An idle pip carries no state: the ACTIVE one does, and it measures 4.96 / 13.3 against this page as `fg-brand-primary_alt`, so what a reader must tell apart is pip-from-pip, not pip-from-page.",
+      rescue: "fg-quaternary_hover",
+    },
+  ],
+  [
     "fg-quaternary|bg-primary",
     {
       ratio: { light: 2.58, dark: 2.53 },
@@ -177,6 +185,13 @@ const CONSTANT_IN_DARK = new Set([
   // Its foreground twin — the gradient picker's dashed angle guide, drawn ON the user's gradient
   // rather than on the page, so there is no page tone for a `.dark` value to respond to.
   "fg-on-color",
+  // `bg-on-color` USED TO SIT HERE and no longer does — it gained a `.dark` pairing on 2026-08-19.
+  // The retired argument was the one its two neighbours above still carry (drawn on media, so no
+  // page tone to answer to). Measuring the carousel refuted it: Untitled UI's `alpha-white` inverts
+  // (white -> `rgb(12 14 18)`), so their pill and their overlay arrows flip together, while ours
+  // held white and produced a near-black arrow disc beside a white pill on ONE photograph. A
+  // SURFACE that hosts the page's own controls belongs to the page; a hairline and a glyph do not.
+  // Do not re-add it without re-measuring both themes on media. See theme.css for the full note.
   // A scrim must stay dark in both themes. (The token is constant; the COMPOSITED result is not.)
   "bg-overlay",
   // Its 20% sibling, worn by `<Dialog backdrop="blur">` — same argument, and in DARK it composites to
@@ -292,8 +307,25 @@ const PAIRS = [
   /* The resting ICON tone, and its rescue. `fg-quaternary` is an ACCEPTED_NON_TEXT entry (2.58/2.53);
    * the hover is NOT — it is the thing that carries the affordance, so the gate holds it to UI and
    * fails if it is ever softened "to match" the rest state. */
+  /* The RichTextEditor's table selection: a 2px perimeter ring around the selected cells, measured
+   * against the wash it encloses rather than against the page. That distinction is the whole reason
+   * this row exists — `focus-ring`, the role every other selected-node mark in the editor wears,
+   * measures 3.33 on the page and 2.91 on this wash, i.e. it passes the pair nobody looks at and fails
+   * the pair the eye actually resolves. `border-brand-solid` is what shipped instead (4.67 / 3.47), and
+   * this row is what stops a future edit softening it back. The ring is spelled `border-brand-solid` in
+   * `prose.ts`, which is the property-scoped MIRROR of `--color-bg-brand-solid` (`theme.css` § two
+   * spellings) — the row names the colour token, because that is the vocabulary this gate resolves. */
+  ["bg-brand-solid", "bg-selected", UI, "table range ring, on the wash it encloses"],
   ["fg-quaternary", "bg-primary", UI, "resting icon"],
   ["fg-quaternary_hover", "bg-primary", UI, "icon, hovered"],
+  /* The carousel's IDLE indicator pip. It FAILS `UI` at 1.26/1.91 and is rescued into a frozen
+   * warning by its ACCEPTED_NON_TEXT entry — which is the only reason that entry is worth having:
+   * an accepted pair with no row here is never measured, so it would freeze nothing. */
+  ["bg-quaternary", "bg-primary", UI, "idle carousel pip"],
+  /* The carousel's ACTIVE indicator pip. This is the row that licenses the sub-3:1 idle pip in
+   * ACCEPTED_NON_TEXT above: the pair a reader actually resolves is active-against-idle, and this
+   * role is what must never soften. Brand in light, neutral-300 in dark — the `_alt` split. */
+  ["fg-brand-primary_alt", "bg-primary", UI, "active carousel pip"],
   /* Callout's featured icon — a non-text glyph on the RAISED box, the one treatment every tone takes.
    * `bg-primary_alt` is `bg-primary` in light, so these differ from the rows above only in DARK,
    * where the box sits one stop up from the page. */

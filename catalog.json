@@ -5,7 +5,7 @@
     "package.json#exports",
     "docs/components/*.md"
   ],
-  "componentCount": 61,
+  "componentCount": 63,
   "components": [
     {
       "slug": "button",
@@ -2852,6 +2852,18 @@
                 "description": "Visible label; auto-associated with the draft input."
               },
               {
+                "prop": "tooltip",
+                "type": "string",
+                "default": "—",
+                "description": "Help-circle tooltip after the label (title line). Part of the shared Field frame contract — every Field control ships all ten."
+              },
+              {
+                "prop": "tooltipDescription",
+                "type": "string",
+                "default": "—",
+                "description": "Secondary line under tooltip."
+              },
+              {
                 "prop": "hint",
                 "type": "ReactNode",
                 "default": "—",
@@ -3374,12 +3386,6 @@
                 "description": "Where the @ menu's people come from — and its presence IS the switch. Debounce inside it if it hits the network."
               },
               {
-                "prop": "emoji",
-                "type": "boolean",
-                "default": "true",
-                "description": "Whether : plus at least two characters opens the emoji menu. Inserts the Unicode character, not a node."
-              },
-              {
                 "prop": "dragHandle",
                 "type": "boolean",
                 "default": "false",
@@ -3438,6 +3444,24 @@
                 "type": "(value: ProseColorValue) => void",
                 "default": "—",
                 "description": "A colour was authored in the picker and applied. Reported so a caller can persist it; the chip does not wait for that."
+              },
+              {
+                "prop": "fullscreen",
+                "type": "boolean",
+                "default": "false",
+                "description": "Fill the viewport — a positioned overlay, never the platform Fullscreen API (see below). **Requires onFullscreenChange**: the two are one union, because a controlled mode with no handler cannot be left."
+              },
+              {
+                "prop": "onFullscreenChange",
+                "type": "(fullscreen: boolean) => void",
+                "default": "—",
+                "description": "Every request to enter or leave full screen — from the toolbar tool, and from Escape. Legal on its own, to observe a mode the editor drives itself."
+              },
+              {
+                "prop": "maxWidth",
+                "type": "number | null",
+                "default": "null",
+                "description": "Cap the DOCUMENT's column in px, centred; the chrome stays full-bleed. null is uncapped. Open by design; a bad value warns rather than clamping."
               },
               {
                 "prop": "size",
@@ -4827,6 +4851,453 @@
         "sections": [
           "Anatomy",
           "Usage",
+          "Props",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "slider",
+      "title": "Slider",
+      "status": "ready",
+      "import": "jenosize-ui/slider",
+      "playground": "/components/slider",
+      "specPath": "docs/components/slider.md",
+      "spec": {
+        "summary": "A value on a track — a numeric scale with optional ticks and an editable readout, an UNEVEN numeric scale whose bands are equal on the track, or an ordinal one whose stops are a closed set.",
+        "import": "import { Slider } from \"jenosize-ui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "size",
+                "type": "\"sm\" | \"md\" | \"lg\"",
+                "default": "\"md\"",
+                "description": "Rail thickness + thumb diameter. See Variants."
+              },
+              {
+                "prop": "orientation",
+                "type": "\"horizontal\" | \"vertical\"",
+                "default": "\"horizontal\"",
+                "description": "Which way the track runs. A vertical slider takes its height from className."
+              },
+              {
+                "prop": "valuePosition",
+                "type": "\"none\" | \"bottom\" | \"top-floating\"",
+                "default": "\"none\"",
+                "description": "Where the value reads. none is a real member — a slider whose value is already stated beside it must not repeat it."
+              },
+              {
+                "prop": "labels",
+                "type": "SliderLabels",
+                "default": "undefined",
+                "description": "Override this component's own copy (minimum / maximum / editValue). Merges under <JenosizeUIProvider labels>."
+              },
+              {
+                "prop": "name",
+                "type": "string",
+                "default": "undefined",
+                "description": "Field name submitted with a form."
+              },
+              {
+                "prop": "form",
+                "type": "string",
+                "default": "undefined",
+                "description": "id of a <form> elsewhere in the document, for a slider rendered outside it."
+              },
+              {
+                "prop": "aria-label",
+                "type": "string",
+                "default": "undefined",
+                "description": "Accessible name for a slider with no visible label. Applied to the thumb (single-thumb only — see Accessibility)."
+              },
+              {
+                "prop": "aria-labelledby",
+                "type": "string",
+                "default": "undefined",
+                "description": "Accessible name by reference."
+              },
+              {
+                "prop": "label",
+                "type": "ReactNode",
+                "default": "undefined",
+                "description": "Visible field label above the track."
+              },
+              {
+                "prop": "tooltip",
+                "type": "string",
+                "default": "undefined",
+                "description": "Help-circle tooltip after the label (its title line)."
+              },
+              {
+                "prop": "tooltipDescription",
+                "type": "string",
+                "default": "undefined",
+                "description": "Secondary line under tooltip."
+              },
+              {
+                "prop": "hint",
+                "type": "ReactNode",
+                "default": "undefined",
+                "description": "Helper text under the control; hidden while an error shows."
+              },
+              {
+                "prop": "required",
+                "type": "boolean",
+                "default": "false",
+                "description": "Appends a * after the label."
+              },
+              {
+                "prop": "hideRequiredIndicator",
+                "type": "boolean",
+                "default": "false",
+                "description": "Keeps required semantics without the visible *."
+              },
+              {
+                "prop": "invalid",
+                "type": "boolean",
+                "default": "false",
+                "description": "Error styling + aria-invalid. A non-empty error implies it."
+              },
+              {
+                "prop": "error",
+                "type": "string",
+                "default": "undefined",
+                "description": "Error message under the control. Non-empty ⇒ invalid, and the hint hides."
+              },
+              {
+                "prop": "disabled",
+                "type": "boolean",
+                "default": "false",
+                "description": "Dims the control and blocks every interaction."
+              },
+              {
+                "prop": "fullWidth",
+                "type": "boolean",
+                "default": "true",
+                "description": "Whether the field column takes w-full. To BOUND a slider put a width in className (w-64), never a flat min-w-*."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "undefined",
+                "description": "**Layout/spacing only** (width, height, margin, grid placement), merged via cn(); never restyles internals."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "number | readonly number[]",
+                "default": "undefined",
+                "description": "Controlled value. An array renders one thumb per member."
+              },
+              {
+                "prop": "defaultValue",
+                "type": "number | readonly number[]",
+                "default": "min",
+                "description": "Uncontrolled initial value. An array renders a range."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(value: number | readonly number[], details: SliderChangeDetails) => void",
+                "default": "undefined",
+                "description": "Fires on every move. Emits the shape it was given."
+              },
+              {
+                "prop": "onValueCommitted",
+                "type": "(value: number | readonly number[], details: SliderCommitDetails) => void",
+                "default": "undefined",
+                "description": "Fires ONCE when a move is released — not per drag frame."
+              },
+              {
+                "prop": "min",
+                "type": "number",
+                "default": "0",
+                "description": "Low end of the scale."
+              },
+              {
+                "prop": "max",
+                "type": "number",
+                "default": "100",
+                "description": "High end. max <= min dev-warns (the scale has no percentage)."
+              },
+              {
+                "prop": "step",
+                "type": "number",
+                "default": "1",
+                "description": "Snap granularity, measured from min. Non-positive dev-warns; so does a grid finer than the track can address."
+              },
+              {
+                "prop": "largeStep",
+                "type": "number",
+                "default": "10",
+                "description": "Distance moved by PageUp/PageDown and Shift+Arrow."
+              },
+              {
+                "prop": "minStepsBetweenValues",
+                "type": "number",
+                "default": "0",
+                "description": "How many steps a range's thumbs must keep between them."
+              },
+              {
+                "prop": "format",
+                "type": "(value: number) => string",
+                "default": "undefined",
+                "description": "Value → readout text. Also feeds the marks=\"ends\" labels and aria-valuetext. See States."
+              },
+              {
+                "prop": "marks",
+                "type": "readonly SliderMark[] | \"ends\"",
+                "default": "undefined",
+                "description": "Ticks under the track. \"ends\" expands to the min/max pair."
+              },
+              {
+                "prop": "editable",
+                "type": "boolean",
+                "default": "false",
+                "description": "Makes the floating bubble a real input. Needs valuePosition=\"top-floating\", else it dev-warns and stays read-only."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "anchors",
+                "type": "readonly [SliderAnchor, SliderAnchor, ...SliderAnchor[]]",
+                "default": "—",
+                "description": "The boundaries, ascending. At least two — one point is not a scale, and the TYPE says so. Required, and what puts the component in this mode."
+              },
+              {
+                "prop": "value",
+                "type": "number | readonly number[]",
+                "default": "undefined",
+                "description": "Controlled value, in the caller's own units. An array renders a range."
+              },
+              {
+                "prop": "defaultValue",
+                "type": "number | readonly number[]",
+                "default": "first anchor",
+                "description": "Uncontrolled initial value."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(value: number | readonly number[], details: SliderChangeDetails) => void",
+                "default": "undefined",
+                "description": "Fires on every move, with the value snapped onto its band's grid."
+              },
+              {
+                "prop": "onValueCommitted",
+                "type": "(value: number | readonly number[], details: SliderCommitDetails) => void",
+                "default": "undefined",
+                "description": "Fires once on release — and once per keypress, because this mode drives its own keyboard."
+              },
+              {
+                "prop": "step",
+                "type": "number",
+                "default": "1",
+                "description": "The grid inside any band that declares none of its own. Non-positive dev-warns; so does a BAND whose grid its own share of the track cannot address."
+              },
+              {
+                "prop": "largeStep",
+                "type": "number",
+                "default": "10",
+                "description": "PageUp/PageDown and Shift+Arrow, in the caller's units — never less than one step of the band being moved through."
+              },
+              {
+                "prop": "format",
+                "type": "(value: number) => string",
+                "default": "undefined",
+                "description": "Value → readout text. Same prop, same contract, as the numeric branch."
+              },
+              {
+                "prop": "editable",
+                "type": "boolean",
+                "default": "false",
+                "description": "Makes the floating bubble a real input. A typed value snaps to the grid of the band it lands in."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "number",
+                "default": "—",
+                "description": "Where the boundary sits, in the caller's units. A non-ascending or duplicate entry is reported and DROPPED (never sorted — a zero-width band has no position to give)."
+              },
+              {
+                "prop": "label",
+                "type": "ReactNode",
+                "default": "undefined",
+                "description": "Text under the boundary. Omit for a bare notch, exactly as SliderMark behaves."
+              },
+              {
+                "prop": "step",
+                "type": "number",
+                "default": "top-level step",
+                "description": "The grid from THIS anchor to the next — \"from here, step by X\". A step at least as wide as its band leaves only the two boundaries. On the LAST anchor it is reported and ignored: no band starts there."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "stops",
+                "type": "readonly SliderStop<T>[]",
+                "default": "—",
+                "description": "The stops, in order. Required, and it is what puts the component in this mode."
+              },
+              {
+                "prop": "value",
+                "type": "T | readonly T[]",
+                "default": "undefined",
+                "description": "Controlled value, **checked against stops**."
+              },
+              {
+                "prop": "defaultValue",
+                "type": "T | readonly T[]",
+                "default": "first stop",
+                "description": "Uncontrolled initial value, checked the same way."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(value: T | readonly T[], details: SliderChangeDetails) => void",
+                "default": "undefined",
+                "description": "Fires with the stop's own value, never the index."
+              },
+              {
+                "prop": "onValueCommitted",
+                "type": "(value: T | readonly T[], details: SliderCommitDetails) => void",
+                "default": "undefined",
+                "description": "Fires once on release."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "number",
+                "default": "—",
+                "description": "Where it sits, in min…max units. Outside that range: dev-warns, skipped."
+              },
+              {
+                "prop": "label",
+                "type": "ReactNode",
+                "default": "undefined",
+                "description": "Text under the tick. Omit for a bare notch."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "T",
+                "default": "—",
+                "description": "The value emitted when this stop is selected. A stop may be a string (\"500+\")."
+              },
+              {
+                "prop": "label",
+                "type": "string",
+                "default": "—",
+                "description": "The stop's text, in the band and the readout."
+              },
+              {
+                "prop": "disabled",
+                "type": "boolean",
+                "default": "false",
+                "description": "Unreachable + dimmed. Enforced by correcting a move onto it (see States)."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "reason",
+                "type": "SliderChangeReason",
+                "description": "\"input-change\" | \"track-press\" | \"drag\" | \"keyboard\" | \"none\"."
+              },
+              {
+                "prop": "activeThumbIndex",
+                "type": "number",
+                "description": "Which thumb moved. **Change only** — a commit is a release and reports no index."
+              }
+            ]
+          }
+        ],
+        "usage": "import { Slider } from \"jenosize-ui\";\nimport { useState } from \"react\";\n\n// A numeric scale, uncontrolled.\n<Slider label=\"Opacity\" defaultValue={60} valuePosition=\"top-floating\" />;\n\n// Controlled. `onValueChange` emits the shape it was given — a number here.\nfunction Volume() {\n  const [value, setValue] = useState(30);\n  return <Slider label=\"Volume\" value={value} onValueChange={setValue} valuePosition=\"bottom\" />;\n}\n\n// A range: an array value renders one thumb per member, and the callback emits an array.\n// `marks=\"ends\"` prints the bounds through the same `format` function the readout uses.\n<Slider\n  label=\"Budget\"\n  min={0}\n  max={10000}\n  step={100}\n  defaultValue={[1500, 6000]}\n  format={(v) => new Intl.NumberFormat(undefined, { style: \"currency\", currency: \"USD\", maximumFractionDigits: 0 }).format(v)}\n  valuePosition=\"top-floating\"\n  editable\n  marks=\"ends\"\n/>;\n\n// Ticks: a labelled pair at the ends and a bare notch in the middle.\n<Slider label=\"Intensity\" marks={[{ value: 0, label: \"Off\" }, { value: 50 }, { value: 100, label: \"Max\" }]} />;\n\n// ANCHORED mode. An UNEVEN scale: six boundaries draw five bands of 20% each, so 0…150 and\n// 300…400 occupy the same width while holding 150 and 100 values. The grid stays uniform in the\n// caller's units; only the mapping to pixels is piecewise. A band's own step rides the anchor that\n// OPENS it, and one as wide as its band leaves only the two boundaries — a cap, with no invented number.\n<Slider\n  label=\"Seats\"\n  step={1}\n  anchors={[\n    { value: 0 },\n    { value: 150, label: \"150 Users\" },\n    { value: 300, label: \"300 Users\" },\n    { value: 400, label: \"400 Users\" },\n    { value: 500, label: \"500 Users\", step: 500 },\n    { value: 1000, label: \"500+\" },\n  ]}\n  defaultValue={186}\n  valuePosition=\"top-floating\"\n/>;\n\n// ORDINAL mode. The track becomes an index slider and the emitted value is the stop's own —\n// which is how the last stop can be unbounded (`500+`), something a numeric `max` cannot say.\n<Slider\n  label=\"Team size\"\n  stops={[\n    { value: 150, label: \"150 Users\" },\n    { value: 300, label: \"300 Users\" },\n    { value: 400, label: \"400 Users\" },\n    { value: 500, label: \"500 Users\" },\n    { value: \"unlimited\", label: \"500+\" },\n  ]}\n  defaultValue={300}\n  valuePosition=\"top-floating\"\n/>;\n\n// Vertical. Height comes from `className`; `fullWidth={false}` stops the column filling a flex row.\n<Slider aria-label=\"Gain\" orientation=\"vertical\" defaultValue={40} className=\"h-64\" fullWidth={false} />;\n\n// Commit once on release rather than on every drag frame.\n<Slider label=\"Quality\" defaultValue={70} onValueCommitted={(value, { reason }) => save(value, reason)} />;",
+        "variants": "Two axes: **size** and **orientation**. There is no colour axis — the fill is `bg-brand-solid`, full stop.\n\n| `size`             | Rail          | Thumb             | Hit band |\n| ------------------ | ------------- | ----------------- | -------- |\n| `sm`               | 4px (`h-1`)   | 12px (`size-3`)   | 24px     |\n| **`md`** (default) | 6px (`h-1.5`) | 18px (`size-4.5`) | 24px     |\n| `lg`               | 8px (`h-2`)   | 24px (`size-6`)   | 24px     |\n\n- The ratio is a constant **3:1** at every step — the one proportion lifted verbatim from Untitled UI, whose single size is our `lg`.\n- **The hit band stays 24px at every size**, and that is load-bearing: `Slider.Control` is the press target, so shrinking the band with the thumb would have made `sm` a 12px target, under the WCAG 2.5.8 24×24 minimum.\n- The thumb ring is `ring-2 ring-inset` at all three sizes — one table, not three.\n- `orientation=\"vertical\"` mirrors the whole table (band `w-6`, rail `w-1`/`w-1.5`/`w-2`, thumb unchanged) and puts the mark band to the right of the track.",
+        "states": "- **rest:** rail `--color-bg-quaternary`; fill `--color-bg-brand-solid`; thumb `--color-slider-handle-bg` with a 2px inset `--color-slider-handle-border` ring and `--shadow-md`. Those two handle tokens INVERT across the themes — a white disc in a brand hairline in light, a brand disc in a page-coloured hairline in dark.\n- **hover:** cursor `grab` over the thumb. No colour change (the reference has none, and a track has no resting hover affordance to strengthen).\n- **active / dragging** (`data-dragging`): cursor `grabbing`.\n- **focus-visible:** a 2px `--color-focus-ring` outline at `outline-offset-2` around the thumb. It hangs off `has-[:focus-visible]` rather than `data-focused`, because the focusable element is the visually-hidden `input[type=range]` inside the thumb — and `data-focused` also fires on a pointer press, i.e. a ring after every drag.\n- **disabled** (`data-disabled`): the whole band goes `opacity-50 cursor-not-allowed`. That is `Switch`'s recipe — the other track-shaped control here — rather than a fourth disabled treatment (AGENTS §8).\n- **invalid / error:** the frame's, not the track's. A non-empty `error` renders under the control and hides the `hint`. **Validity is externally driven**: a slider cannot produce an out-of-range value on its own, so nothing here sets it.\n- **a disabled ordinal stop:** the thumb never rests on it, and the stop's label dims to `--color-text-quaternary`. Base UI cannot skip a stop, so a move that lands there is corrected in `onValueChange` — and the correction reads the change's `reason`, because a keypress and a pointer are not the same request. An **arrow key** carries nothing but a direction, so it steps OVER, to the nearest enabled stop that way. A **pointer** (`drag` / `track-press`) NAMES the position, so there is nothing to skip: the value HOLDS until the pointer reaches an enabled stop, and a press directly on a refused stop does nothing at all.\n- **why the pointer holds instead of stepping over.** It shipped stepping over on both, reading its direction from the value it departed from — and under a drag that value is one this correction itself just wrote, which closes a feedback loop. Three stops with the middle refused, cursor dwelling on it: the correction sent the thumb forward, the next `pointermove` reported the same raw index, now the departure value was on the far side so the direction read backwards and it went back — **one flip per pointermove**, i.e. visible flashing. Base UI's own equality bail cannot stop it, because it compares the raw index it computed against the corrected value it was handed and those two never agree while the pointer sits there. Remembering the drag's direction in a ref would also work and was not taken: the hold is a pure function of pointer position, so the loop is not merely broken but unexpressible. The companion half is in `apply()` — a correction that lands back on the current value emits NOTHING, since a new array is never `===` the old one and `setUncontrolled` therefore cannot bail on its own.\n- **what is shown is what is announced.** The readout, the `marks=\"ends\"` labels and each thumb's `aria-valuetext` all come from one derived function, so a `format` that changes the display necessarily changes the announcement. On a **range** this replaces Base UI's default `aria-valuetext`, which appended a hard-coded English `\" start range\"` / `\" end range\"`; that designation rides the thumbs' translatable `labels.minimum` / `labels.maximum` instead.\n- **the readout follows the thumb, and its width is FLOORED.** An auto-width readout that grows `9%` → `100%` mid-drag shifts under the pointer (`ColorSlider` documents that exact defect in its own reference). Numeric mode formats `min` and `max` and floors to the longer string in `ch`, which is exact under `tabular-nums`; ordinal mode measures the closed set of labels through `src/lib/intrinsic-width.tsx`, because a character count is not a width for proportional prose.\n- **`editable` bubble:** click or focus turns it into an `<input inputMode=\"decimal\">` seeded with the RAW number. **Enter or blur commits**, clamped to `[min, max]`, snapped to `step`, and on a range additionally bounded by its neighbour and `minStepsBetweenValues`. **Escape reverts.** Its `pointerdown` stops propagating, so typing never starts a drag.\n- **Known limitation, v1:** on a range, two floating bubbles OVERLAP when the thumbs converge — they do not merge into a single `20 – 25` chip. Set `minStepsBetweenValues` to keep them apart. Merging is a real feature with its own geometry, not a detail to sneak in.",
+        "accessibility": "**From the primitive (Base UI Slider):**\n\n- Each thumb is a real `input[type=range]` with `aria-valuenow` / `aria-valuemin` / `aria-valuemax` and `aria-orientation`, so it participates in native forms via `name` / `form`.\n- Keyboard: `ArrowLeft`/`ArrowRight` (and Up/Down) move by `step`; `Shift+Arrow` and `PageUp`/`PageDown` move by `largeStep`; `Home`/`End` jump to `min`/`max`.\n- Range collision handling (`push`), pointer capture, and SSR thumb positioning.\n- `aria-valuetext` on a range already reads \"1,500 start range\" / \"6,000 end range\".\n- `data-dragging` / `data-orientation` / `data-disabled` / `data-valid` / `data-invalid` on every part.\n\n**What we add:**\n\n- The visible focus outline (the primitive ships unstyled).\n- A **range's** two thumbs get translatable names from `labels` — `minimum` / `maximum` — because Base UI's own \"start range\" wording is hard-coded English. Naming the thumbs takes the field label off them, so the field label moves to the group: `Slider.Root` becomes `role=\"group\"` with `aria-labelledby` pointing at it. A **single** thumb needs neither — Base UI links it to `Field.Label` automatically, and `aria-label` passes straight through.\n- An **ordinal** thumb announces its STOP, not its index (`getAriaValueText`) — the index is an implementation detail of the track.\n- The mark band is `aria-hidden`: every mark's text is already in the thumb's `aria-valuetext`, and announcing the whole scale on every move would bury the value.\n- **In the two mapped modes the thumb's `aria-valuenow` is the TRACK's number, not the caller's** — an option index in ordinal mode, a fractional band position in anchored mode — because Base UI writes it onto the hidden `input[type=range]` from its own value and re-routes only `aria-label`/`aria-labelledby`/`aria-describedby`/`aria-valuetext` from caller props. `getAriaValueText` is the sanctioned channel and carries the truth through the same `readoutOf` the visible readout uses, and ARIA specifies that a present `aria-valuetext` is announced INSTEAD of `aria-valuenow`. Worth knowing before reading the DOM in a test: assert on `aria-valuetext`.\n- The `editable` input is a SECOND focusable control inside the slider, so it carries its own `aria-label` (`labels.editValue`) and never doubles as the slider's name.\n- `warnNeedsName` fires in dev when there is no `label`, `aria-label` or `aria-labelledby`.\n- `warnStepFinerThanTrack` fires in dev when the step grid is more than ten steps per pixel of rendered travel (`max={1_000_000} step={1}` is ~2,200). Nothing breaks — Base UI still snaps, arrows still move by one, a typed readout still commits an exact number — but the pointer can address at most one grid value in ten, so the readout prints numbers a drag cannot reproduce. Measured off the control element (`width`, or `height` when vertical) because the same scale is fine on a wide track and absurd in a toolbar cell; report-only, since coarsening the grid would change every value emitted. The measured form of the Do/Don't below.",
+        "fixedByDesign": "- **No exported parts.** Tier-A flat-only: `Slider.Root`/`Control`/`Track`/`Indicator`/`Thumb`/`Value` stay internal, and there is no `children`. Gated by `pnpm compound:check`.\n- **The three modes are a UNION, not a bag of props.** With `stops` set, `anchors`/`min`/`max`/`step`/`largeStep`/`minStepsBetweenValues`/`format`/`marks`/`editable` are typed `never`; with `anchors` set, `stops`/`min`/`max`/`marks`/`minStepsBetweenValues` are — a type that can express a dead prop is the wrong type (AGENTS §11).\n- **The ordinal channel is `stops`, not `options`** — the one place this library departs from AGENTS §11's \"every value-selection list is `options`\", and it is named there as an exception alongside DropdownMenu's and Tabs' `items`. The reason is local: this component now carries a SECOND list-shaped prop, and a generic name beside a specific one (`anchors`) tells a reader nothing about which is the closed set.\n- **No `minStepsBetweenValues` in anchored mode.** Base UI enforces it as `step * minStepsBetweenValues` in the INTERNAL band units that mode runs on, so one declared gap would be a different value gap in every band — a guarantee that means something else depending on where the thumbs are. Enforcing it in the caller's units is a real feature and is not this one; the type refuses it rather than accepting a prop that would quietly lie.\n- **No left-end prop, and no `marks`, in anchored mode.** The first anchor is the minimum and carries a `label` like any other, so there is nothing a `minLabel` would add; and the anchors ARE the band, so a second channel into the same slots has nothing to say.\n- **ONE formatting prop, and it is a function.** `format` shipped briefly as an `Intl.NumberFormatOptions` bag beside a `formatValue` function, with the function winning — i.e. two props answering one question with a documented priority chain, which AGENTS §4 says to collapse. The chain also hid a real defect: the bag was forwarded to Base UI (which derives `aria-valuetext` from it) and the function was not, so the _more_ expressive prop silently desynced the visible readout from the announcement (measured: `aria-valuetext: null` against a visible `7 seats`). One prop feeding one readout function — now also `getAriaValueText`, unconditionally — is what makes them unable to drift. **The accepted cost:** an `Intl` bag is locale-aware declaratively and a hand-written function is not, so a currency scale writes the `Intl.NumberFormat` call itself. Only overriding callers pay it — the default readout is still locale-grouped.\n- **One label band, so one prop feeds it.** There is no `endLabels`: `marks=\"ends\"` is a member of the `marks` vocabulary, and in ordinal mode the band IS the stops, in anchored mode the anchors.\n- **No `thumbAlignment` / `thumbCollisionBehavior` passthrough.** Alignment stays Base UI's `\"center\"` (which the readout's `-translate-x-1/2` positioning assumes) and collision stays `\"push\"`. Both are one-line additions later; adding them now is surface with no story behind it.\n- **No colour or arbitrary style prop, no polymorphic `as`/`render`.** The fill is `bg-brand-solid`.\n- **No per-mark styling** and no tick on a labelled mark — a mark's band slot has one occupant.\n- **No merged range bubble** in v1 (see States).\n- **Seamless: no.** A slider is a full-width field row with its own label, hint and 24px hit band — it has no box to strip and nothing about it fits inside an `<Input>` add-on slot. See `docs/seamless-policy.md`.\n- **`className` is layout-only** — width, height, margin, placement. It cannot restyle the rail, fill, thumb or bubble.",
+        "doDont": "- ✅ Use `onValueCommitted` for anything expensive — it fires once on release, while `onValueChange` fires per drag frame.\n- ✅ Reach for `stops` when the answer is one of a closed set, especially when a stop is unbounded (`500+`). That is the case a numeric `max` cannot express.\n- ✅ Reach for `anchors` when the answer is a real number but the interesting values are unevenly spaced — a tier filter, a price band, a duration that is fine up to an hour and coarse after it. The bands come out equal on the track, and a wide tail gets its own `step` instead of a thousand unreachable ones.\n- ❌ Don't reach for `anchors` to reproduce `stops`. It can (give every band a step as wide as itself) and it should not: the emitted value goes back to being an open number, `value` stops being checked against the list, and a stop can no longer be `disabled`.\n- ✅ Pair `editable` with `valuePosition=\"top-floating\"` on a wide scale, where typing `2500` beats dragging for it.\n- ✅ Bound a slider with a width in `className` (`w-64`, `max-w-56`).\n- ❌ Don't give the column a flat `min-w-*` — a flex item's `min-width: auto` already floors it at min-content, and an explicit `min-width` REPLACES that floor.\n- ❌ Don't use a slider where the exact value matters and the range is wide — that is `NumberInput`. A slider is for approximation, or for a small closed set.\n- ❌ Don't set `marks` and `valuePosition=\"bottom\"` expecting two separate rows to be tight; the band drops below the readout, which is intentional but costs vertical space.\n- ❌ Don't reach for the Base UI parts — they are intentionally not exported.",
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Which mode",
           "Props",
           "Variants",
           "States",
@@ -8152,6 +8623,333 @@
           "Anatomy",
           "Usage",
           "Props",
+          "Variants",
+          "States",
+          "Tokens used",
+          "Accessibility",
+          "Fixed by design (what we deliberately do NOT expose)",
+          "Do / Don't"
+        ]
+      }
+    },
+    {
+      "slug": "carousel",
+      "title": "Carousel",
+      "status": "ready",
+      "import": "jenosize-ui/carousel",
+      "playground": "/components/carousel",
+      "specPath": "docs/components/carousel.md",
+      "spec": {
+        "summary": "Flat, data-driven slide track — arrows, dot/line indicator, thumbnails, autoplay with a real pause control, drag, multi-slide rails and a vertical axis, over a contained Embla engine.",
+        "import": "import { Carousel } from \"jenosize-ui\"",
+        "props": [
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "items",
+                "type": "readonly CarouselItem<V>[]",
+                "default": "—",
+                "description": "The slides, in order. Required."
+              },
+              {
+                "prop": "value",
+                "type": "NoInfer<V>",
+                "default": "—",
+                "description": "Controlled active slide. Checked against items."
+              },
+              {
+                "prop": "defaultValue",
+                "type": "NoInfer<V>",
+                "default": "first item",
+                "description": "Initial active slide (uncontrolled)."
+              },
+              {
+                "prop": "onValueChange",
+                "type": "(value: V, reason: CarouselChangeReason) => void",
+                "default": "—",
+                "description": "Fires in **both** modes. reason is \"drag\" | \"arrow\" | \"indicator\" | \"keyboard\" | \"autoplay\" | \"api\", so analytics can tell a swipe from a timer tick."
+              },
+              {
+                "prop": "arrows",
+                "type": "\"overlay\" | \"outside\" | \"below\" | \"none\"",
+                "default": "\"overlay\"",
+                "description": "Where the prev/next controls sit, and whether they exist."
+              },
+              {
+                "prop": "indicator",
+                "type": "\"dot\" | \"line\" | \"none\"",
+                "default": "\"dot\"",
+                "description": "The position readout."
+              },
+              {
+                "prop": "indicatorPlacement",
+                "type": "\"below\" | \"overlay\"",
+                "default": "\"below\"",
+                "description": "\"overlay\" puts the strip on the media, inside a translucent framed pill."
+              },
+              {
+                "prop": "autoplay",
+                "type": "false | AtLeastOne<CarouselAutoplayOptions>",
+                "default": "false",
+                "description": "Auto-advance **and every setting it owns**, as one object."
+              },
+              {
+                "prop": "slides",
+                "type": "false | AtLeastOne<CarouselSlidesOptions>",
+                "default": "false",
+                "description": "Multi-slide layout **and every setting it owns**, as one object."
+              },
+              {
+                "prop": "thumbnails",
+                "type": "false | AtLeastOne<CarouselThumbnailsOptions>",
+                "default": "false",
+                "description": "A synced thumbnail strip, driven by each item's thumb."
+              },
+              {
+                "prop": "orientation",
+                "type": "\"horizontal\" | \"vertical\"",
+                "default": "\"horizontal\"",
+                "description": "Scroll axis."
+              },
+              {
+                "prop": "align",
+                "type": "\"start\" | \"center\" | \"end\"",
+                "default": "\"start\"",
+                "description": "Where the active slide rests. Identical to center at one slide per view, so it only bites on a rail."
+              },
+              {
+                "prop": "loop",
+                "type": "boolean",
+                "default": "false",
+                "description": "Wrap past the ends."
+              },
+              {
+                "prop": "drag",
+                "type": "\"snap\" | \"free\" | \"none\"",
+                "default": "\"snap\"",
+                "description": "Pointer behaviour."
+              },
+              {
+                "prop": "aspect",
+                "type": "\"auto\" | \"square\" | \"video\" | \"banner\" | \"wide\" | \"portrait\"",
+                "default": "\"auto\"",
+                "description": "What sets the viewport height. \"auto\" tracks the **active** slide."
+              },
+              {
+                "prop": "effect",
+                "type": "\"none\" | \"fade\" | \"scale\"",
+                "default": "\"none\"",
+                "description": "Transition treatment. \"fade\" implies one slide per view."
+              },
+              {
+                "prop": "size",
+                "type": "\"sm\" | \"md\" | \"lg\"",
+                "default": "\"md\"",
+                "description": "Arrow-button, indicator and gap scale."
+              },
+              {
+                "prop": "keepMounted",
+                "type": "boolean",
+                "default": "false",
+                "description": "Keep every slide's content mounted when out of view. A per-item keepMounted wins."
+              },
+              {
+                "prop": "onReachEnd",
+                "type": "() => void",
+                "default": "—",
+                "description": "Fires once when the last slide comes into view. Append to items; the carousel holds no shadow copy."
+              },
+              {
+                "prop": "aria-label",
+                "type": "string",
+                "default": "—",
+                "description": "The region's name. Provide this or aria-labelledby; its absence is a dev warning."
+              },
+              {
+                "prop": "aria-labelledby",
+                "type": "string",
+                "default": "—",
+                "description": "Same, by reference."
+              },
+              {
+                "prop": "labels",
+                "type": "CarouselLabels",
+                "default": "—",
+                "description": "Per-instance copy overrides (12 keys — goToPage labels the pips once one press moves several slides). Cascades under <JenosizeUIProvider labels>."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout/spacing for the root only, merged via cn()."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "value",
+                "type": "V (a string)",
+                "default": "—",
+                "description": "Stable id. This is the carousel's value. Required."
+              },
+              {
+                "prop": "content",
+                "type": "React.ReactNode | (() => React.ReactNode)",
+                "default": "—",
+                "description": "The slide. A **function is evaluated lazily**, once the slide has entered view. Required."
+              },
+              {
+                "prop": "ariaLabel",
+                "type": "string",
+                "default": "\"N of M\"",
+                "description": "Overrides the slide's accessible name."
+              },
+              {
+                "prop": "thumb",
+                "type": "React.ReactNode",
+                "default": "—",
+                "description": "This slide's node in the thumbnail strip. Omit on every item and no strip renders."
+              },
+              {
+                "prop": "keepMounted",
+                "type": "boolean",
+                "default": "root's",
+                "description": "Keep **this** slide's content mounted when out of view."
+              },
+              {
+                "prop": "className",
+                "type": "string",
+                "default": "—",
+                "description": "Layout for this slide only (basis-auto w-72). This is how a variable-width rail is expressed."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "delay",
+                "type": "number",
+                "default": "5000",
+                "description": "Dwell time per slide, ms."
+              },
+              {
+                "prop": "pauseOnHover",
+                "type": "boolean",
+                "default": "true",
+                "description": "Pause while the pointer is over the carousel."
+              },
+              {
+                "prop": "pauseOnFocus",
+                "type": "boolean",
+                "default": "true",
+                "description": "Pause while focus is inside it."
+              },
+              {
+                "prop": "stopOnInteraction",
+                "type": "boolean",
+                "default": "false",
+                "description": "Stop for good on a deliberate interaction (drag, arrow, indicator). Hover and focus never latch."
+              },
+              {
+                "prop": "control",
+                "type": "\"button\" | \"none\"",
+                "default": "\"button\"",
+                "description": "The WCAG 2.2.2 pause affordance. \"none\" is legal **only** when you render your own; a dev warning says so."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "perView",
+                "type": "number",
+                "default": "1",
+                "description": "Slides visible at once."
+              },
+              {
+                "prop": "step",
+                "type": "number",
+                "default": "perView",
+                "description": "Slides advanced per arrow press or snap."
+              },
+              {
+                "prop": "peek",
+                "type": "boolean",
+                "default": "false",
+                "description": "Show a sliver of the neighbouring slide, so the overflow is self-evident."
+              },
+              {
+                "prop": "gap",
+                "type": "\"none\" | \"sm\" | \"md\" | \"lg\"",
+                "default": "\"sm\"",
+                "description": "Gutter between slides. sm is 8px — Untitled UI's gap-2, the only slide gap the reference states."
+              }
+            ]
+          },
+          {
+            "for": null,
+            "columns": [
+              "Prop",
+              "Type",
+              "Default",
+              "Description"
+            ],
+            "rows": [
+              {
+                "prop": "perView",
+                "type": "number",
+                "default": "6",
+                "description": "Thumbs visible at once in the strip."
+              },
+              {
+                "prop": "aspect",
+                "type": "\"square\" | \"video\" | \"banner\" | \"wide\" | \"portrait\"",
+                "default": "\"video\"",
+                "description": "The strip's own frame ratio."
+              }
+            ]
+          }
+        ],
+        "usage": "import { Carousel } from \"jenosize-ui\";\n\n// A hero banner: fading, autoplaying, overlaid controls.\n<Carousel\n  aria-label=\"Featured stories\"\n  items={[\n    { value: \"launch\", content: <StoryCard story={launch} /> },\n    { value: \"hiring\", content: <StoryCard story={hiring} /> },\n    { value: \"report\", content: <StoryCard story={report} /> },\n  ]}\n  effect=\"fade\"\n  aspect=\"wide\"\n  arrows=\"overlay\"\n  indicator=\"dot\"\n  indicatorPlacement=\"overlay\"\n  autoplay={{ delay: 6000 }}\n  loop\n/>;\n\n// A card rail: three at a time, a sliver of the next, controls beside it.\n<Carousel\n  aria-label=\"Related products\"\n  items={products.map((p) => ({ value: p.id, content: <ProductCard product={p} /> }))}\n  slides={{ perView: 3, step: 1, peek: true, gap: \"md\" }}\n  arrows=\"outside\"\n  indicator=\"line\"\n  size=\"sm\"\n/>;\n\n// A product gallery: a synced thumbnail strip, controlled.\n<Carousel\n  aria-label=\"Product photos\"\n  items={photos.map((p) => ({\n    value: p.id,\n    content: <img src={p.full} alt={p.alt} />,\n    thumb: <img src={p.thumb} alt=\"\" />,\n  }))}\n  value={photo}\n  onValueChange={setPhoto}\n  aspect=\"square\"\n  thumbnails={{ perView: 6 }}\n/>;\n\n// Lazy slides: a function content is evaluated only once its slide enters view.\n<Carousel aria-label=\"Dashboards\" items={boards.map((b) => ({ value: b.id, content: () => <ExpensiveChart board={b} /> }))} />;",
+        "variants": "- **`arrows`** — **`overlay`** (absolutely positioned over the media, the hero case) · `outside`\n  (flanking the viewport, so nothing covers content — the rail case) · `below` (beside the indicator)\n  · `none`. **There are two arrow boxes and the placement picks one.** `overlay` is the only one over\n  the caller's media, and it wears the on-media chip — `bg-on-color` fill, `backdrop-blur-xs`,\n  `text-fg-secondary` glyph, no ring and no shadow. `outside` and `below` sit on the page, where a\n  90%-opaque on-media surface would be an invisible smudge, so they keep the house utility-button\n  box: `bg-primary` fill, a `ring-1 ring-inset ring-primary` **ring** (never a border — a border\n  grows the box 2px), `shadow-skeuomorphic`, and the same `text-fg-secondary` glyph. Disabled at the\n  ends unless `loop`.\n- **`indicator`** — **`dot`** (a row of circles) · `line` (a row of bars, **all equal width** — the\n  active one changes colour, it does not grow) · `none`. Rest `bg-quaternary`, active\n  `bg-fg-brand-primary_alt`.\n- **`indicatorPlacement`** — **`below`** · `overlay`, which additionally draws the framed pill\n  (`bg-on-color backdrop-blur rounded-full`) so the strip reads on an unknown photo. Under\n  `indicator=\"line\"` the framed strip is **bounded** (`w-36`/`w-40`/`w-44`) rather than full width:\n  a full-bleed pill made `overlay` and `below` render as the same horizontal band.\n- **`size`** — `sm` (6px dot / 4px bar) · **`md`** (8px / 6px) · `lg` (10px / 8px). The ladder also\n  drives the arrow buttons and the strip gap. `md` and `lg` are Untitled UI's two steps renamed so\n  that the default is always called `md`; `sm` is ours, minted for a carousel inside a `<Card>`, where\n  the 8px dot reads oversized.\n- **`aspect`** — **`auto`** (the viewport tracks the active slide's height) · `square` · `video`\n  (16/9) · `banner` (8/5, the frame Untitled UI's own carousel demos use) · `wide` (21/9) ·\n  `portrait` (3/4).\n- **`effect`** — **`none`** · `fade` (cross-fade in place; implies one slide per view) · `scale`\n  (off-centre slides shrink slightly, a depth cue for a centred rail).\n- **`drag`** — **`snap`** (drag, then settle on a slide) · `free` (momentum, no snap) · `none`.\n- **`align`** — **`start`** · `center` · `end`. No visible effect at one slide per view.\n- **`orientation`** — **`horizontal`** · `vertical`.",
+        "states": "Every one of these is owed in **light and `.dark`**.\n\n| Part              | State                                   | Visual                                                                                                                                                                                               |\n| ----------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |\n| Arrow (`overlay`) | rest / focus-visible / disabled         | `bg-on-color` + `backdrop-blur-xs`, `text-fg-secondary` glyph; no hover fill (the reference styles none); `outline-focus-ring` at 2px offset 2; disabled is `opacity-50`, never hidden               |\n| Arrow (page)      | rest / hover / focus-visible / disabled | `bg-primary` → `bg-secondary` wash; `outline-focus-ring` at 2px offset 2; disabled drops to `text-fg-disabled` and is `disabled`, never hidden — a control that vanishes at the end moves the layout |\n| Indicator button  | rest                                    | `bg-quaternary`                                                                                                                                                                                      |\n| Indicator button  | hover                                   | `bg-fg-quaternary_hover` — a constant across themes, so it steps darker in light and lighter in dark                                                                                                 |\n| Indicator button  | active                                  | `bg-fg-brand-primary_alt` — brand in light, neutral-300 in dark. Every bar is `flex-1`; none grows                                                                                                   |\n| Indicator button  | focus-visible                           | `outline-focus-ring`, 2px, offset 2. The active one is **never disabled** — disabling it would pull it out of the tab order                                                                          |\n| Slide             | in view                                 | interactive                                                                                                                                                                                          |\n| Slide             | out of view                             | `inert` — not `aria-hidden`, which would break announcement of a partly visible slide and would do nothing about focus                                                                               |\n| Pause button      | playing ⇄ paused                        | the **label** flips Pause ⇄ Play. No `aria-pressed`: a toggle that changes both announces twice                                                                                                      |\n| Whole control     | 1 slide                                 | arrows and indicator suppressed — there is nowhere to go                                                                                                                                             |\n| Whole control     | 0 slides                                | renders nothing                                                                                                                                                                                      |\n| Whole control     | reduced motion                          | autoplay never starts, the button reads Play, and the scroll duration is 0 — a jump cut, not a slow crawl                                                                                            |",
+        "accessibility": "**Region, not a tablist.** The root is\n`<section aria-roledescription=\"carousel\" aria-label=…>`, per APG. A name is required and its absence\nis a dev warning.\n\n**It is deliberately not a tablist.** Slides carry `aria-roledescription=\"slide\"` and are not\ntabpanels; `tablist` would imply roving focus with automatic activation, a different interaction\nmodel; and a screen reader announcing \"tab 3 of 7\" for a dot strip is simply false. So the indicator\nis a `role=\"group\"` of ordinary buttons, each named \"Go to slide 3 of 7\" and carrying `aria-current`\nwhen active.\n\n**Two labels, because there are two countable things.** A pip is named `goToSlide` — \"Go to slide 3 of\n7\" — while one press moves one slide. Once it moves several (`slides.perView > 1` or `step > 1`) the\npips count pages, so they take **`goToPage`** (\"Go to page 2 of 3\") instead: a pip that advances three\nslides is not \"slide 2 of 7\" to anybody. `goToSlide` keeps the **thumbnail** strip permanently, which\nstays one thumb per slide — a picture of slide 3 is not a picture of page 2 — and keeps the pips of\nevery carousel where the two counts agree, so a default `perView: 1` carousel says exactly what it\nalways said. The **live region** stays per slide too (\"4 of 4\"), because it reads a position in the\ncontent, not a control.\n\n**Out-of-view slides are `inert`, not `aria-hidden`.** `aria-hidden` breaks announcement of a\npartially visible slide and does nothing about focus. `inert` is what stops `Tab` escaping into an\noff-screen slide's link — the classic carousel bug.\n\n**The live region** is a visually-hidden sibling of the viewport reading \"3 of 7\". Its politeness is\nconditional: `polite` when autoplay is off or paused, and **`off` while autoplaying**, because an\nauto-rotating carousel must not announce on every tick. It also announces the pause and resume.\n\n**Keyboard.** `←`/`→` (or `↑`/`↓` when vertical) move one step; `Home`/`End` jump to the first and last\nslide. The keys are handled **only** when the event originates on the viewport or on one of the\ncarousel's own controls — never when it comes from inside slide content, so an `<input>`, a `<select>`\nor a `contenteditable` in a slide keeps its own arrow keys.\n\n**Focus order** is live region → prev, next, pause → slides → indicator, with `arrows=\"overlay\"`\npainting the first two over the media. Controls-before-content is APG's arrangement, and\nprev-then-next matches visual left-to-right, so 1.3.2 holds.\n\n**WCAG 2.2.2 (Pause, Stop, Hide).** Autoplay moves content for more than five seconds, so a mechanism\nis mandatory and it must be keyboard-operable and persistent — hover-pause alone does not discharge\nit. The carousel therefore renders a **visible** pause button by default, whose label flips Pause ⇄\nPlay. `pauseOnHover` and `pauseOnFocus` pause on top of it but are not the mechanism.\n`prefers-reduced-motion` stops autoplay starting at all. `autoplay.control: \"none\"` exists for the\ncaller who renders their own control, and warns, because the type cannot check that they did.",
+        "fixedByDesign": "- **No compound parts, and no engine passthrough.** No `Carousel.Root`/`.Item`/`.PrevTrigger`, and no\n  `opts` / `plugins` / `setApi`. Naming the engine in a public type is what turns its next major into a\n  twenty-file change instead of a one-file change.\n- **No `useCarousel()` hook.** A carousel's whole state is one active slide, which the ordinary\n  controlled triple already owns; the thumbnail strip derives from the same `items` and the same\n  `value`, so there is no second channel to reconcile; and a hook cannot be called in a `.map()`,\n  which a grid of product cards each carrying a carousel needs. **Revisit trigger, recorded so it is\n  not re-derived:** if a second _top-level_ component ever needs the same engine instance — a\n  `<CarouselThumbnails>` placed in a page header, a `<CarouselProgress>` in a sticky bar — that is when\n  a hook becomes honest. Same trigger `StepPanel` records.\n- **No `index` prop.** Slides are keyed by `value`. See Anatomy.\n- **Not a tablist.** Written down so it is not \"fixed\" later by someone reading the dot strip as tabs.\n- **The indicator is not drawn from the rule vocabulary** (`src/lib/rule.ts`). A rule is an **edge** —\n  a gradient `background-image` on three inheriting custom properties, which by its own documentation\n  cannot follow a radius. An indicator bar is a **filled foreground mark**: a state-dependent fill, a\n  `rounded-full` corner, and a `<button>`. Drawing it from `--rule-image` would be a category error.\n- **No dot/line variant on `<Pagination>`.** That component's spec already says so, and it stays true:\n  what ships here is a carousel indicator, owned by the carousel.\n- **No right-to-left mode.** There is not one `rtl:` variant, one logical-property utility or one\n  `dir=` anywhere in `src/`. Shipping one RTL component in a physically-laid-out library is a promise\n  every sibling breaks the moment it sits beside one. RTL is a library-wide pass, not a carousel\n  feature.\n- **No auto-scroll (a continuous marquee).** It has no snap, so there is no current slide to announce,\n  no indicator state and no rest position. It fails 2.2.2 harder than autoplay, because it never rests.\n- **No wheel-gesture capture.** Hijacking the wheel over a page that also scrolls is scroll-jacking and\n  breaks trackpad paging.\n- **No scrollbar and no progress bar.** The `line` indicator already reports position, discretely and\n  more precisely; two position readouts on one carousel contradict each other. Scrollbars belong to\n  `<ScrollArea>`.\n- **No parallax, and no per-state class hooks.** Parallax needs a second element inside each slide that\n  only the caller can author — structural freedom this API does not grant. A \"class names\" mechanism is\n  a per-internal `className` hook, which the house rules forbid outright; our own effects read the same\n  information through a CSS custom property we own.\n- **No `breakpoints`, `duration` or `skipSnaps` props.** A media-query→options map is an arbitrary CSS\n  grammar in a public type. Drive `slides.perView` from your own media query instead — the engine\n  re-initialises when options change, so it is fully reactive. Motion timing is the house's. And a drag\n  that skips snaps makes the announced position unpredictable.\n- **No iOS-style picker mode.** That is a form control — it produces a value — and belongs with Select\n  and DateInput.\n- **No `viewportClassName` / `indicatorClassName`.** `className` is the one hook and it is layout only.\n- **Seamless: no.** A carousel is a layout region; it is never placed inside an `<Input>` add-on slot,\n  so it has no host box to defer to.",
+        "doDont": "- ✅ Name it — `aria-label=\"Featured stories\"`. Without a name the region is announced as an\n  unidentified group, and a dev warning says so.\n- ✅ Drive a responsive rail from your own media query; the engine re-initialises on option change:\n  `slides={{ perView: isWide ? 3 : 1 }}`. This is the shape `breakpoints` was refused in favour of.\n- ✅ Size a variable-width rail per slide — `className: \"basis-auto w-72\"` on the item.\n- ✅ Pass a function `content` for anything expensive; it is evaluated once the slide enters view.\n- ❌ Don't autoplay a carousel whose slides carry forms or long prose. 2.2.2 is satisfiable, but a\n  moving form is hostile regardless.\n- ❌ Don't put a second position readout beside it — the `line` indicator **is** the progress bar.\n- ❌ Don't reach for an index. Slides are keyed by `value`, and at `perView > 1` an index is ambiguous.\n- ❌ Don't hide the pause button with `control: \"none\"` unless you are rendering your own. It is the\n  only thing discharging 2.2.2.",
+        "sections": [
+          "Anatomy",
+          "Usage",
+          "Props",
+          "Ported from",
           "Variants",
           "States",
           "Tokens used",

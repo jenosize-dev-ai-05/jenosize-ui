@@ -65,6 +65,17 @@ const ENGINES = [
      * bake would drag the whole editor into a route handler. */
     owner: "src/components/rich-text-editor/highlighter.ts",
   },
+  /* A THIRD row, and ONE matcher for the whole `embla-carousel*` family rather than
+   * `embla-carousel-react` by name. That breadth is the point: locked decision 8 of the carousel plan
+   * is that autoplay, auto-height and class-names are OURS and their upstream plugins are refused —
+   * a per-package matcher would let `embla-carousel-autoplay` be added in `Carousel.tsx` tomorrow and
+   * still tick green. Here it cannot be added anywhere but `engine.ts`, where the header says why we
+   * declined it. `embla-carousel-fade` IS taken, and lives there beside the react binding. */
+  {
+    label: "Embla",
+    match: (spec) => /^embla-carousel(-|\/|$)/.test(spec),
+    owner: "src/components/carousel/engine.ts",
+  },
 ];
 
 /** Every `.ts`/`.tsx` under `src/`, tests included — a test that imports the engine directly is the
@@ -94,6 +105,8 @@ const CANARY = [
   ['import "prosemirror-view/style/prosemirror.css";', "prosemirror-view/style/prosemirror.css"],
   ['import { Editor } from "@tiptap/core";', "@tiptap/core"],
   ['const x = await import("highlight.js/lib/core");', "highlight.js/lib/core"],
+  ['import useEmblaCarousel from "embla-carousel-react";', "embla-carousel-react"],
+  ['import Fade from "embla-carousel-fade";', "embla-carousel-fade"],
 ];
 for (const [line, expected] of CANARY) {
   const specs = [...line.matchAll(SPECIFIER)].map(([, s]) => s);

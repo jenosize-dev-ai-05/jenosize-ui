@@ -166,8 +166,9 @@ console.log("\n✓ icon tree-shaking OK — one icon ships one icon");
  */
 const CONTROL = join(ROOT, "dist/button.js");
 const EDITOR = join(ROOT, "dist/rich-text-editor.js");
+const CAROUSEL = join(ROOT, "dist/carousel.js");
 
-if (existsSync(CONTROL) && existsSync(EDITOR)) {
+if (existsSync(CONTROL) && existsSync(EDITOR) && existsSync(CAROUSEL)) {
   /* `node_modules/` scopes the match to a real dependency edge. Our own sources say "prosemirror" in
    * sixteen COMMENTS — esbuild preserves legal comments and can preserve others — so an unscoped
    * match would fail on prose. A path through node_modules cannot be prose.
@@ -175,6 +176,11 @@ if (existsSync(CONTROL) && existsSync(EDITOR)) {
    * Not minified, and that is the point: minification renames identifiers but not module PATHS, and
    * the string being looked for is a path. `sizeOf` above minifies, so this is its own build. */
   const ENGINE_PATH = /node_modules[/\\](?:@tiptap[/\\]|prosemirror-|lowlight[/\\]|highlight\.js[/\\])/;
+  /* The carousel's engine gets its OWN pattern and its OWN control rather than being folded into the
+   * one above, for the reason that file's second `ENGINES` row records: a leak should name the engine
+   * that leaked. Folding them together would report "the editor engine is not contained" for a stray
+   * `embla-carousel-fade`, and send the next reader into `rich-text-editor/`. */
+  const CAROUSEL_ENGINE_PATH = /node_modules[/\\]embla-carousel/;
 
   const engineOf = (key, entry, name) => {
     const src = join(TMP, `${key}.js`);
@@ -191,20 +197,29 @@ if (existsSync(CONTROL) && existsSync(EDITOR)) {
       logLevel: "error",
       absWorkingDir: ROOT,
     });
-    return { size: statSync(out).size, engine: ENGINE_PATH.test(readFileSync(out, "utf8")) };
+    const built = readFileSync(out, "utf8");
+    return { size: statSync(out).size, engine: ENGINE_PATH.test(built), carousel: CAROUSEL_ENGINE_PATH.test(built) };
   };
 
   const control = engineOf("engine-control", CONTROL, "Button");
   const editor = engineOf("engine-reference", EDITOR, "RichTextEditor");
+  const carousel = engineOf("engine-carousel", CAROUSEL, "Carousel");
 
   console.log("\n  engine isolation, measured on real bundles:");
-  console.log(`    jenosize-ui/button           ${kb(control.size).padStart(9)}   engine: ${control.engine ? "YES" : "no"}`);
-  console.log(`    jenosize-ui/rich-text-editor ${kb(editor.size).padStart(9)}   engine: ${editor.engine ? "YES" : "no"}  ← positive control`);
+  console.log(
+    `    jenosize-ui/button           ${kb(control.size).padStart(9)}   editor: ${control.engine ? "YES" : "no"}   embla: ${control.carousel ? "YES" : "no"}`
+  );
+  console.log(`    jenosize-ui/rich-text-editor ${kb(editor.size).padStart(9)}   editor: ${editor.engine ? "YES" : "no"}  ← positive control`);
+  console.log(`    jenosize-ui/carousel         ${kb(carousel.size).padStart(9)}   embla:  ${carousel.carousel ? "YES" : "no"}  ← positive control`);
 
   const engineErrors = [];
   if (control.engine) engineErrors.push("dist/button.js reaches @tiptap/* or prosemirror-* through the built chunk graph");
   if (!editor.engine) {
     engineErrors.push("dist/rich-text-editor.js does NOT reach the engine — the probe cannot fail, so the button result above proves nothing");
+  }
+  if (control.carousel) engineErrors.push("dist/button.js reaches embla-carousel through the built chunk graph");
+  if (!carousel.carousel) {
+    engineErrors.push("dist/carousel.js does NOT reach embla-carousel — the probe cannot fail, so the button result above proves nothing about it");
   }
 
   if (engineErrors.length > 0) {
@@ -221,6 +236,6 @@ if (existsSync(CONTROL) && existsSync(EDITOR)) {
 } else {
   /* Not silently skipped: a gate that quietly passes when its input is missing is the "passing check
    * on the wrong artifact" failure this repo has paid for more than once. */
-  console.error("\n✖ dist/button.js or dist/rich-text-editor.js is missing — run `pnpm build` first");
+  console.error("\n✖ dist/button.js, dist/rich-text-editor.js or dist/carousel.js is missing — run `pnpm build` first");
   process.exit(1);
 }

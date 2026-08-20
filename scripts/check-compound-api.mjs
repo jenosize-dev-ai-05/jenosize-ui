@@ -71,6 +71,10 @@ const TIER_A = new Map([
     "FileList",
     "flat-only: files[] (the ONE data channel) + treatment enum + onRemove/onCancel/onRetry + the `fileIcon` data→node function — no row, glyph or meta part is public, and there is no children",
   ],
+  [
+    "Slider",
+    "flat-only: a discriminated union of a NUMERIC scale (min/max/step/marks/editable) and an ORDINAL options[] one, plus the §6 frame contract — Base UI's Root/Control/Track/Indicator/Thumb/Value all stay internal, and there is no children",
+  ],
   ["Pagination", "flat-only: page/pageCount/pageSize + variant enum — not a compound, no public parts"],
   ["Callout", "flat-only: title/description/icon/tone/actions[] — bounded action rows, no public parts"],
   ["InlineBanner", "flat-only: title/description/icon/tone/announce/actions[] — bounded action rows, no public parts"],

@@ -66,6 +66,7 @@ Sonner.
 | **checkbox**      | Base UI `Checkbox`                         | Indeterminate + checked states handled by primitive.                                                                                           |
 | **radio**         | Base UI `RadioGroup`                       | Roving focus and group semantics from the primitive.                                                                                           |
 | **switch**        | Base UI `Switch`                           | Toggle semantics + thumb state from the primitive.                                                                                             |
+| **slider**        | Base UI `Slider`                           | Drag + keyboard model, per-thumb `input[type=range]`, range collision and SSR thumb positioning from the primitive.                            |
 | **badge**         | **none** — pure styled `<span>`            | No behavior; purely presentational.                                                                                                            |
 | **avatar**        | Base UI `Avatar`                           | Image load + fallback handling from the primitive.                                                                                             |
 | **tooltip**       | Base UI `Tooltip` (+ `Provider`)           | Hover/focus delay, positioning, a11y from the primitive.                                                                                       |
@@ -153,6 +154,7 @@ be documented-but-unreachable.
 - [checkbox](./components/checkbox.md)
 - [radio](./components/radio.md)
 - [switch](./components/switch.md)
+- [slider](./components/slider.md)
 
 **Navigation**
 
@@ -197,6 +199,7 @@ be documented-but-unreachable.
 - [callout](./components/callout.md)
 - [inline-banner](./components/inline-banner.md)
 - [qr-code](./components/qr-code.md)
+- [carousel](./components/carousel.md)
 - [color-picker](./components/color-picker.md)
 - [card](./components/card.md)
 - [skeleton](./components/skeleton.md)

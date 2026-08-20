@@ -19,6 +19,7 @@ const CLIENT_ENTRY = {
   checkbox: "src/entries/checkbox.ts",
   radio: "src/entries/radio.ts",
   switch: "src/entries/switch.ts",
+  slider: "src/entries/slider.ts",
   "file-trigger": "src/entries/file-trigger.ts",
   dropzone: "src/entries/dropzone.ts",
   "payment-input": "src/entries/payment-input.ts",
@@ -52,6 +53,7 @@ const CLIENT_ENTRY = {
   "date-calendar": "src/entries/date-calendar.ts",
   "date-picker": "src/entries/date-picker.ts",
   pagination: "src/entries/pagination.ts",
+  carousel: "src/entries/carousel.ts",
   callout: "src/entries/callout.ts",
   illustration: "src/entries/illustration.ts",
   card: "src/entries/card.ts",
@@ -188,6 +190,13 @@ const CLIENT = {
     // reproduce its notice and disclaimer). Externalized, we redistribute nothing.
     "lowlight",
     /^highlight\.js(\/|$)/,
+    // The carousel's engine, externalized for the same two reasons and matched by PATTERN for the
+    // same third one: we take `embla-carousel-react` and `embla-carousel-fade` today, and a family
+    // that grows is exactly where an exact-name list silently inlines the newcomer instead of
+    // failing. Externalized, the import stays a real dist edge that `pack:check` can follow and
+    // `treeshake:check` can measure — inlined, "no embla in `dist/button.js`" would pass for the
+    // wrong reason, because there would be no import left anywhere to find.
+    /^embla-carousel/,
   ],
   // Ship the @theme token layer next to the JS, per install.md (jenosize-ui/theme.css), and stamp the
   // client boundary onto every entry in THIS build.

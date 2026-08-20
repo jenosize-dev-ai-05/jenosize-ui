@@ -48,14 +48,14 @@ by the MIT sources and stays; brand positioning does not. Enforced by `pnpm lice
 | `pnpm build`                                                         | `tsup` + `build:css` → `dist/`                                                                                                                                                                                                        |
 | `pnpm lint` / `pnpm format:check`                                    | eslint / prettier gates                                                                                                                                                                                                               |
 | `pnpm test:run`                                                      | Vitest (unit + a11y — an axe assertion per component is gated, see §10)                                                                                                                                                               |
-| `pnpm test:visual`                                                   | Playwright pixel gate: 61 ready pages × 2 themes (FULL-only — boots Vite, ~1m). `--workers=2` is IN the script: uncapped, the `table` pair flakes every time while passing alone, so the gate failed for harness reasons              |
+| `pnpm test:visual`                                                   | Playwright pixel gate: 63 ready pages × 2 themes (FULL-only — boots Vite, ~1m). `--workers=2` is IN the script: uncapped, the `table` pair flakes every time while passing alone, so the gate failed for harness reasons              |
 | `pnpm coverage`                                                      | coverage report, deliberately NOT gated (no threshold — see §10)                                                                                                                                                                      |
 | `pnpm gen:component <name> --primitive <x>`                          | scaffold a component (see the `new-component` skill)                                                                                                                                                                                  |
 | `pnpm check:component <name>`                                        | the deterministic component gate                                                                                                                                                                                                      |
 | `pnpm docs:check`                                                    | docs↔source prop-drift gate (bespoke props documented)                                                                                                                                                                                |
 | `pnpm play:check`                                                    | playground "always show the code" gate                                                                                                                                                                                                |
 | `pnpm snippet:check`                                                 | playground "code is self-contained" gate (no opaque refs shown)                                                                                                                                                                       |
-| `pnpm changed:check`                                                 | change-tag gate: the sidebar's dev-only `new`/`updated` chips stay DERIVED from `git status` (never written down, so never committable) and stay out of the 122 pixel baselines                                                       |
+| `pnpm changed:check`                                                 | change-tag gate: the sidebar's dev-only `new`/`updated` chips stay DERIVED from `git status` (never written down, so never committable) and stay out of the 126 pixel baselines                                                       |
 | `pnpm surface:check`                                                 | playground "no hand-rolled card surface" gate (every in-flow panel is `<Card>`)                                                                                                                                                       |
 | `pnpm anchor:check`                                                  | permalink gate: every anchored block's `#` id (DERIVED from its title) is unique per page — including the shared blocks a page renders but never typed                                                                                |
 | `pnpm compound:check`                                                | opinionated-compound-API gate (flat default + dotted displayName)                                                                                                                                                                     |
@@ -71,8 +71,8 @@ by the MIT sources and stays; brand positioning does not. Enforced by `pnpm lice
 | `pnpm icons:check`                                                   | icon naming + generation-freshness + no-stray-glyph gate                                                                                                                                                                              |
 | `pnpm token:check`                                                   | house-colour-as-a-VALUE gate: a `var(--color-…)` used as a value must come from `token()`, and every `--color-*` we name must exist                                                                                                   |
 | `pnpm tokens` / `pnpm tokens:check`                                  | regenerate `docs/theme.md` §1–§2 from `theme.css` (never hand-edit it) + its gate                                                                                                                                                     |
-| `pnpm treeshake:check`                                               | proves one icon imports one icon, ＋ that `jenosize-ui/button` ships no ProseMirror (FULL-only — reads `dist/`)                                                                                                                       |
-| `pnpm engine:check`                                                  | engine-containment gate: `@tiptap/*` / `prosemirror-*` only in `rich-text-editor/engine.ts`; `lowlight` / `highlight.js` only in `rich-text-editor/highlighter.ts`                                                                    |
+| `pnpm treeshake:check`                                               | proves one icon imports one icon, ＋ that `jenosize-ui/button` ships neither ProseMirror nor Embla — each with its own positive control (FULL-only — reads `dist/`)                                                                   |
+| `pnpm engine:check`                                                  | engine-containment gate: `@tiptap/*` / `prosemirror-*` only in `rich-text-editor/engine.ts`; `lowlight` / `highlight.js` only in `rich-text-editor/highlighter.ts`; `embla-carousel*` only in `carousel/engine.ts`                    |
 | `pnpm teardown:check`                                                | editor-teardown gate: a test that builds a ProseMirror view tears it down in an `afterEach` hook (an inline `destroy()` is skipped when an assertion throws, and a leaked view's error is blamed on the NEXT file)                    |
 | `pnpm pack:check`                                                    | packaging gate: every `exports` target exists ＋ every dist import is declared (FULL-only)                                                                                                                                            |
 | `pnpm dist-types:check`                                              | cross-entry type interop, against the BUILT `dist/*.d.ts` — what `typecheck` structurally cannot see (FULL-only)                                                                                                                      |
@@ -638,21 +638,22 @@ tag**; there is no flag in the registry to remember to delete, and adding one fa
 mid-feature and they go quiet — that is the contract, not a bug), and **any screenshot must pin
 `?changed=off`** the same way it pins `?theme=` (`playground/index.html` reads both). `test:visual`
 already sets `localStorage["jz-changed"] = "off"` before first paint, because the sidebar sits inside
-all 122 `fullPage` baselines and a dirty tree would otherwise fail every one of them.
+all 126 `fullPage` baselines and a dirty tree would otherwise fail every one of them.
 
-**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 61 pages × 2 themes = 122
+**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 63 pages × 2 themes = 126
 baselines, plus the calendar-drag, dropzone-drop, QR decode/download, scroll-overscroll,
-RTE-popover-overflow and RTE-read-only-task specs — **170 tests across 8 spec files**, run by
-`pre-push` and by `pnpm release`. Derive these numbers rather than trusting
-them (`ls tests/visual/__screenshots__ | wc -l`, `pnpm exec playwright test --list | tail -1`); they
-go stale on every page that ships — they were written as 58/116/151 and were three pages behind
-within days.
+RTE-popover-overflow, RTE-read-only-task, RTE-prose-parity, RTE-fullscreen and carousel-gesture
+specs — **185 tests across 11 spec files**, run by `pre-push` and by `pnpm release`. Derive these
+numbers rather than trusting them (`ls tests/visual/__screenshots__ | wc -l`,
+`pnpm exec playwright test --list | tail -1`); they go stale on every page that ships — they were
+written as 58/116/151, then 61/122/170, then 62/124/180, and were three pages behind within days each
+time.
 Flipping a page to `ready` enrolls it automatically, and its first run FAILS (a missing baseline is
 never quietly created): generate that one page's pair with
 `pnpm exec playwright test -g "<slug> —" --update-snapshots=all` (`=all`, because a bare
 `--update-snapshots` only writes on FAILURE and therefore no-ops under the 1% tolerance; the trailing
 em-dash scopes to the two `pages.spec.ts` tests). **Never** bare `test:visual:update` —
-it rewrites all 122. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
+it rewrites all 126. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
 to make one.
 
 ## 10. Guardrails
@@ -702,7 +703,7 @@ annotated decision rather than a silent one:
 
 **a11y is a gate, not a habit.** `pnpm check:component` requires every component to CALL
 `toHaveNoViolations` in some `*.test.tsx` in its folder (both the `vitest-axe` import and the call —
-matched by regex, because `includes()` accepts `toHaveNoViolationsXX`). 61 of 61 registry entries
+matched by regex, because `includes()` accepts `toHaveNoViolationsXX`). 63 of 63 registry entries
 pass; `icons` is waived with the rest of its entry. Derive that count (`pnpm check:components` prints
 it) rather than trusting it — it read 55 for six components after it stopped being true. Adding the component and its axe test is one step, not two.
 
@@ -773,8 +774,12 @@ parts-namespace, no `options`).
 - **Tier C · single control**: Checkbox, Switch.
 
 **Rules:** for value-selection lists the prop is always `options` (never `items` — that channel was
-removed; **the only exceptions are DropdownMenu and Tabs, whose data is `items`** because their rows are
-actions / panels, not selectable values); groups use nested
+removed; **the exceptions are DropdownMenu and Tabs, whose data is `items`** because their rows are
+actions / panels, not selectable values, **and `Slider`, whose closed set is `stops`** because that
+component carries a SECOND list-shaped prop — `anchors`, the boundaries of an UNEVEN numeric scale —
+and a generic name beside a specific one says nothing about which list is the closed one; the two are
+different value contracts, `stops` emitting a member of a checked union that may be a string
+(`"unlimited"`) and `anchors` emitting an open number); groups use nested
 `{ label, options }[]` (Select, Combobox, **and RadioGroup** titled clusters; CheckboxGroup and TagGroup
 are flat rows);
 each component extends the shared base in `src/components/field/options.ts` (`Option` / `ListboxOption`)

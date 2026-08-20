@@ -59,16 +59,33 @@ for (const sym of exports) {
   const decl = e.declarations?.[0];
   if (!decl) continue;
   const name = e.getName();
-  if (ts.isInterfaceDeclaration(decl) && name.endsWith("Props")) {
+  // A props declaration is an `interface` OR a `type` alias. **Both, and the alias half is not
+  // theoretical**: `RichTextEditorProps` became `RichTextEditorBaseProps & RichTextEditorFullscreenProps`
+  // so the type could refuse a controlled `fullscreen` with no handler, and this gate — matching
+  // `isInterfaceDeclaration` only — silently stopped checking that component. The count in the summary
+  // fell by one and nothing failed, which is the shape of a scan root quietly narrowing: the gate keeps
+  // passing while it covers less. `SliderProps` has the same form.
+  if ((ts.isInterfaceDeclaration(decl) || ts.isTypeAliasDeclaration(decl)) && name.endsWith("Props")) {
     const base = name.slice(0, -"Props".length);
     const own = new Set();
-    for (const m of decl.members) {
+    // An interface lists its own members syntactically; an alias has none to walk, so its OWN surface
+    // is taken from the resolved type minus whatever its constituents inherit. For an intersection with
+    // a union, `getPropertiesOfType` returns the union's COMMON properties — which is why the pair is
+    // declared on both branches (`fullscreen?: never` on the uncontrolled one) rather than omitted from
+    // one, and why both still land in `own` here.
+    for (const m of ts.isInterfaceDeclaration(decl) ? decl.members : []) {
       if (ts.isPropertySignature(m) || ts.isMethodSignature(m)) {
         const n = memberName(m);
         if (n) own.add(n);
       }
     }
     const resolved = new Set(checker.getPropertiesOfType(checker.getDeclaredTypeOfSymbol(e)).map((p) => p.getName()));
+    if (ts.isTypeAliasDeclaration(decl)) {
+      // The alias's own bespoke surface: everything it resolves to, minus the props a base interface it
+      // composes already accounts for on its own row. Nothing else here inherits from the DOM, so the
+      // resolved set IS the capability surface a doc table has to list.
+      for (const n of resolved) own.add(n);
+    }
     interfaceProps.set(base, { own, resolved });
   } else if (ts.isFunctionDeclaration(decl) || ts.isClassDeclaration(decl) || ts.isVariableDeclaration(decl)) {
     valueBases.add(name);

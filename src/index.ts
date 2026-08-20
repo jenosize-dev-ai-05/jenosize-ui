@@ -47,6 +47,7 @@ export * from "./components/combobox/Combobox";
 export * from "./components/checkbox/Checkbox";
 export * from "./components/radio/Radio";
 export * from "./components/switch/Switch";
+export * from "./components/slider/Slider";
 
 // Phase 5 — specialized inputs
 export * from "./components/file-trigger/FileTrigger";
@@ -236,6 +237,7 @@ export * from "./components/illustration/Illustration";
 // Layout — the in-flow panel surface. Flat like Dialog (`title`/`description`/
 // `footer` props + a `children` body, no public parts); it is the ONE place the
 // card recipe is spelled, so consumers never hand-roll `rounded-xl border …`.
+export * from "./components/carousel/Carousel";
 export * from "./components/card/Card";
 
 // Layout — the scroll region. The public face of the ONE recipe nine components
@@ -281,6 +283,7 @@ export type { PaymentInputLabels } from "./components/payment-input/labels";
 export type { ColorPickerLabels } from "./components/color-picker/labels";
 export type { QrCodeLabels } from "./components/qr-code/labels";
 export type { SidebarNavigationLabels } from "./components/sidebar-navigation/labels";
+export type { SliderLabels } from "./components/slider/labels";
 export type { TableLabels } from "./components/table/labels";
 export type { TagLabels } from "./components/tag/labels";
 export type { ToastLabels } from "./components/toast/labels";

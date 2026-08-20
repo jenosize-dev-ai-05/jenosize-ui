@@ -53,6 +53,7 @@ const VerificationCodeInputPage = page(() => import("./pages/VerificationCodeInp
 const ToastPage = page(() => import("./pages/ToastPage"), "ToastPage");
 const InlineBannerPage = page(() => import("./pages/InlineBannerPage"), "InlineBannerPage");
 const QrCodePage = page(() => import("./pages/QrCodePage"), "QrCodePage");
+const CarouselPage = page(() => import("./pages/CarouselPage"), "CarouselPage");
 const ColorPickerPage = page(() => import("./pages/ColorPickerPage"), "ColorPickerPage");
 const ColorInputPage = page(() => import("./pages/ColorInputPage"), "ColorInputPage");
 const TablePage = page(() => import("./pages/TablePage"), "TablePage");
@@ -73,6 +74,7 @@ const RadialChartPage = page(() => import("./pages/RadialChartPage"), "RadialCha
 const KanbanBoardPage = page(() => import("./pages/KanbanBoardPage"), "KanbanBoardPage");
 const TooltipPage = page(() => import("./pages/TooltipPage"), "TooltipPage");
 const RichTextEditorPage = page(() => import("./pages/RichTextEditorPage"), "RichTextEditorPage");
+const SliderPage = page(() => import("./pages/SliderPage"), "SliderPage");
 
 export type ComponentStatus = "ready" | "todo";
 
@@ -128,6 +130,7 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "checkbox", title: "Checkbox", page: CheckboxPage, status: "ready" },
       { slug: "radio", title: "Radio", page: RadioPage, status: "ready" },
       { slug: "switch", title: "Switch", page: SwitchPage, status: "ready" },
+      { slug: "slider", title: "Slider", page: SliderPage, status: "ready" },
     ],
   },
   {
@@ -156,6 +159,7 @@ export const REGISTRY: RegistryGroup[] = [
       { slug: "toast", title: "Toast", page: ToastPage, status: "ready" },
       { slug: "inline-banner", title: "Inline banner", page: InlineBannerPage, status: "ready" },
       { slug: "qr-code", title: "QR code", page: QrCodePage, status: "ready" },
+      { slug: "carousel", title: "Carousel", page: CarouselPage, status: "ready", wide: true },
     ],
   },
   {

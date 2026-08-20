@@ -109,6 +109,11 @@ const OPEN_BY_DESIGN = {
     "caller-data: a gradient's direction in degrees — a continuous range, not an enumerable set. Wrapped into [0, 360) rather than clamped (359° and 361° are both meaningful), and `warnRange` reports a non-finite one",
 
   appliedQuery: "caller-data: `useTable`'s query once `searchDebounce` has elapsed — the same free text `query` holds, read back out",
+  activeThumbIndex:
+    "scalar: a READOUT — which thumb a `Slider` change belonged to, an index into the values the caller passed. The library PRODUCES it and nothing sets it, so there is no bad value to reject and no warning to owe (same category as `ProgressSteps`' `index`)",
+  form: "identifier: the `id` of a `<form>` elsewhere in the document, so a control rendered outside it still submits with it — the caller's own DOM, and nothing here could enumerate it. Native `form` attribute, forwarded verbatim",
+  minStepsBetweenValues:
+    "scalar (warnNonNegativeInt): how many STEPS a range's thumbs must keep between them. `0` is a real answer (thumbs may touch), and the ceiling is the scale's own step count — which depends on `min`/`max`/`step`, so no absolute union could express it. `Slider` also dev-warns when the declared gap needs more room than the scale has",
   name: "caller-data: a form field name — and a `ProseColorSlot`'s colour name, which is a CSS class fragment plus a custom-property suffix that only the consuming app's own stylesheet defines, so nothing here could enumerate it. Both owe the dev-warn this allowlist requires: `resolveProseColors` refuses a name no rule could match rather than rendering a chip that paints nothing",
   // identifier
   id: "identifier: a DOM id, or a list row's own identity — a `DropdownMenu` item's `id` is its React key, and there is nothing to derive one from (`label` is a ReactNode)",
@@ -151,6 +156,9 @@ const OPEN_BY_DESIGN = {
   // it — here both `Breadcrumb.maxItems` (a collapse threshold) and `rules.ts`'s array bound.
   maxItems: "scalar (warnPositiveInt; Breadcrumb also warns below the 3-crumb minimum a collapse needs) / a validation bound",
   maxDigits: "scalar (warnPositiveInt)",
+  perView:
+    "scalar (warnPositiveInt): how many slides — or thumbnails — a Carousel viewport shows at once. Any positive integer is a real layout, and the set belongs to the caller\'s grid, not to us; `breakpoints` was refused precisely so this stays a plain number the caller drives from their own media query",
+  step: "scalar (warnPositiveInt): slides advanced per arrow press or snap. Independent of `perView` on purpose — advancing one card of a three-up rail is the common case — so it cannot be derived and has no closed set",
   // Deliberately NOT the union `3 | 4 | 5` it looks like. Recharts' tickCount is a TARGET fed to a
   // nice-number stepper, so the rendered count depends on the caller's own domain: `gridRings={5}` on
   // `[0, 5]` returns 4 ticks, `{6}` on `[0, 7]` returns 5, and anything under 2 floors to 2. A named
@@ -175,6 +183,8 @@ const OPEN_BY_DESIGN = {
   pixelSize:
     "scalar (warnPositiveInt): the raster edge in px for a downloaded QR — a print resolution with no ladder to enumerate (1024px is ~87mm at 300dpi), snapped DOWN to a whole number of pixels per module at the call site because a fractional module edge is what a scanner misreads",
   maxLength: "scalar: a character count",
+  maxWidth:
+    "scalar (warnPositiveInt): the `RichTextEditor` document column's cap in px — a LENGTH, which is a genuinely open range with no ladder to enumerate, and the one geometry a caller cannot reach from outside (`className` bounds the FIELD, and in full screen there is no outer column left to bound). `null` is the named uncapped state; a bad value is reported rather than clamped, because a `Math.max(320, …)` would absorb `maxWidth={4}` silently",
   count: "scalar: a display count",
   total: "scalar: a display count",
   duration: "scalar: milliseconds",
