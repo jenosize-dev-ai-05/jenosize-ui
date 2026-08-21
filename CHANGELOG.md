@@ -1,7 +1,5 @@
 # Changelog
 
-## Unreleased
-
 ### ⚠ BREAKING
 
 - **`SidebarProvider`'s `storageKey` is gone; persistence is `state={readSidebarState(…)}`.** One
