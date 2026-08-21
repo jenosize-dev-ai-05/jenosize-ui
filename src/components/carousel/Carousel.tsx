@@ -701,7 +701,9 @@ export function Carousel<V extends string = string>(props: CarouselProps<V>) {
    *    before it in the window, so a variable-width rail (`item.className="basis-auto w-72"`) lands
    *    right for the same reason a uniform one does, and there is no pitch constant to keep in step
    *    with `--carousel-basis`. The stand-in is sized from the same measurement, which is why it
-   *    needs no second layout pass to sit exactly where its card sat.
+   *    needs no second layout pass to sit exactly where its card sat. The one thing that measurement
+   *    does NOT carry is its own origin — it is container-relative and the overlay hangs off the
+   *    viewport — so the delta between the two boxes is measured once and rides the layer (`origin`).
    *  - **It does not touch a slide no page is showing.** Those stay parked where the plugin put them
    *    (`containerRect.width + 2`, at `opacity: 0`), which is also what keeps this a patch over the
    *    plugin rather than a second copy of it: the engine translate stays parked by `disableScroll`,
@@ -727,6 +729,18 @@ export function Carousel<V extends string = string>(props: CarouselProps<V>) {
      *  stand exactly where its card stands, without a second layout pass. */
     let natural: number[] = [];
     let boxes: { main: number; cross: number }[] = [];
+    /** The container's origin, relative to the overlay's containing block (the viewport). They are
+     *  NOT the same box, and that is what put every stand-in one half-gutter off its column: the
+     *  geometry above is the FLEX layout's, i.e. measured in container space, while the overlay is
+     *  positioned against the viewport — and `GAP_X`/`GAP_Y` inset the container by the half-gutter
+     *  each slide's own `px-*`/`py-*` pays back. Measured: a ghost at x 404.00 for a card that comes
+     *  to rest at 400.01, so the middle column carried its leaving card and the arriving stand-in
+     *  4px apart under `plus-lighter` — read (correctly) as the column's width flashing, since what
+     *  walks is its EDGES. Zero at `gap: "none"`, which is why it went unseen for so long, and zero
+     *  in jsdom, where the stub reports `left: 0` for both boxes — so no unit test can ever hold
+     *  this. It rides the LAYER rather than each ghost's `position`: one site, both axes, and the
+     *  container arithmetic stays honest in the space it was measured in. */
+    let origin = { x: 0, y: 0 };
 
     const axis = vertical ? "Y" : "X";
     const root = api.rootNode();
@@ -755,6 +769,13 @@ export function Carousel<V extends string = string>(props: CarouselProps<V>) {
       const registry = readSnapRegistry(api);
       const nodes = api.slideNodes();
       const total = nodes.length;
+      /* A rect delta, not a constant off the gap map: it is exact, it is fractional, and it covers
+         both axes and any future inset without a second table to keep in step. Safe to read here
+         for the same reason the boxes are — the container is never transformed on this path
+         (`disableScroll` parks the engine translate, and `loop` is out of scope above). */
+      const rootRect = root.getBoundingClientRect();
+      const containerRect = api.containerNode().getBoundingClientRect();
+      origin = { x: containerRect.left - rootRect.left, y: containerRect.top - rootRect.top };
       /* FRACTIONAL sizes, from the rect — not `offsetWidth`. A slide's basis is `100% / perView`, so
          at three-per-view its box is 226.66px and every integer read of it drifts: the first shape of
          this accumulated `offsetWidth` and landed a page's third card 1px off its natural pitch, which
@@ -781,6 +802,10 @@ export function Carousel<V extends string = string>(props: CarouselProps<V>) {
          consumer's — and none of the slide's a11y furniture comes with it: the `inert` layer already
          hides the subtree, and a second element announcing "slide 5 of 7" is worse than silence. */
       ghost.dataset.carousel = "slide-ghost";
+      /* Which card it stands in for. Not needed to paint — it is what lets the pixel gate pair a
+         stand-in with the real node's resting rect without re-deriving the window, and what makes
+         the overlay readable in devtools. */
+      ghost.dataset.carouselGhostFor = String(index);
       for (const name of ["role", "aria-roledescription", "aria-label", "inert", "id"]) ghost.removeAttribute(name);
       /* Every id INSIDE it, gone, and that is not tidiness: `getElementById` and every
          `aria-labelledby`/`for`/`aria-controls` in the document resolve to the FIRST match in tree
@@ -899,6 +924,9 @@ export function Carousel<V extends string = string>(props: CarouselProps<V>) {
          is a resize or a new item list, not a frame of a turn. */
       clearGhosts();
       measure();
+      /* Applied here rather than in `buildGhost`, so a ghost's `position` stays a pure statement
+         about the flex layout and there is exactly one place the two coordinate spaces meet. */
+      layer.style.transform = `translate(${Math.round(origin.x * 100) / 100}px, ${Math.round(origin.y * 100) / 100}px)`;
       paint();
     };
     /* Synchronous first paint, like the scale ramp: a pixel baseline is taken at rest and must never
