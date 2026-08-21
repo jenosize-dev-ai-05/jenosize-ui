@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.3.0 — 2026-08-21
+
+### Features
+
+- publish the server as the `jenosize-ui-mcp` bin
+- a deploy base, so GitHub Pages can serve the path router
+- the page-counting indicator, the two-layer fade, and a `band` axis
+- the RichTextEditor page — an HTML tab, the table stories, full screen
+- full screen, a reading measure, and the table ops on the band
+- the table gets marks, grips, a two-level menu and four style axes
+- a slide track over a contained Embla engine
+- a value on a track — numeric, ordinal, and an uneven anchored scale
+- an on-color surface, a slider handle, and the table's own paints
+- the editor, on a contained Tiptap engine
+- a QR code we draw
+- the colour family
+- the in-flow counterpart to Callout
+- prose and syntax palettes, on-color roles, and jz-prose
+- a permalink on every block
+- a panel size, a bare anchor, and a padding axis
+
+### Bug Fixes
+
+- a stand-in inherits the VIEWPORT's origin, not the container's
+- a colour mark's RANK decides how many elements a range emits
+- a post-spread write must merge or fall back
+- read the collapsed rail where the HTML is made
+
+### Refactors
+
+- the emoji surface is gone; the trigger read learns inline code
+- the grid is the primitive; the picker composes it
+- one control-cell shape, and the hint as a label tooltip
+- a path router replaces the hash router
+
+### Docs
+
+- the Unreleased section IS v0.3.0
+- rewrite the README, register with Context7, write down the gate's ceiling
+
 ### ⚠ BREAKING
 
 - **`SidebarProvider`'s `storageKey` is gone; persistence is `state={readSidebarState(…)}`.** One
