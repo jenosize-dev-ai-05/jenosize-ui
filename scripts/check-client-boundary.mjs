@@ -44,7 +44,19 @@ const ICON_SUBPATH = /^\.\/icons(\/|$)/;
 const CLIENT_ONLY_REACT = /\b(createContext|useState|useReducer|useEffect|useLayoutEffect|useSyncExternalStore|useRef)\b/;
 
 const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-const subpaths = Object.keys(pkg.exports ?? {}).filter((k) => !k.endsWith(".css"));
+/* Only subpaths that resolve to BUILT JAVASCRIPT. The client/server boundary is a directive at the
+ * top of a `.js` entry, so an export target that is not JS has no boundary to declare and no file at
+ * `dist/<name>.js` to look for.
+ *
+ * Keyed off the TARGET rather than the subpath's own extension, which is what this filter used to
+ * do (`!k.endsWith(".css")`). That form only knew about the two stylesheets, so the day
+ * `./catalog.json` was added — the catalog the shipped MCP bin reads — the gate looked for
+ * `dist/catalog.json.js` and failed a correct export map. An extension allowlist is a thing to
+ * forget; "does it end in .js" is the actual question. */
+const exportTarget = (value) => (typeof value === "string" ? value : (value?.import ?? value?.default ?? ""));
+const subpaths = Object.entries(pkg.exports ?? {})
+  .filter(([, value]) => exportTarget(value).endsWith(".js"))
+  .map(([key]) => key);
 
 const entryFile = (subpath) => `dist/${subpath === "." ? "index" : subpath.replace(/^\.\//, "")}.js`;
 const declaresBoundary = (code) => code.startsWith('"use client"') || code.startsWith("'use client'");

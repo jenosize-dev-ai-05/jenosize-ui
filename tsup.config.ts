@@ -317,4 +317,44 @@ const ICONS = {
   },
 } satisfies Options;
 
-export default defineConfig([CLIENT, SERVER, ICONS]);
+/* The MCP server, published as the `jenosize-ui-mcp` bin.
+ *
+ * A FOURTH build rather than an entry in SERVER, for two reasons that are not the usual chunk
+ * argument. It is a Node CLI, not a module a consumer imports: it needs a shebang (which no other
+ * entry may carry) and it needs NO `.d.ts` at all, since nobody types against a bin. And its source
+ * is `.mjs` under `scripts/` — dev tooling that also happens to ship — so keeping it out of the
+ * declaration pass avoids emitting types for JavaScript that has none.
+ *
+ * Zero `external`: the server has no dependencies, which is the whole point of hand-rolling the
+ * JSON-RPC transport (scripts/mcp/rpc.mjs). `@modelcontextprotocol/sdk` as a real dependency would
+ * be installed by every app that wanted a Button.
+ *
+ * `scripts/catalog-lib.mjs` is deliberately NOT bundled in: bin.mjs reaches it through a computed
+ * `import()` that esbuild cannot follow, so the dev-only catalog builder stays out of `dist/`. */
+const BIN = {
+  entry: { mcp: "scripts/mcp/bin.mjs" },
+  format: ["esm"],
+  dts: false,
+  clean: false,
+  /* NOT treeshaken, unlike every other build here. `treeshake: true` runs tsup's output through
+   * rollup, and rollup cannot parse a hashbang: it reported `dist/mcp.js (2:1): Expected ident` on
+   * the `#!/usr/bin/env node` that a bin is required to start with. Nothing is lost — this bundle is
+   * four self-contained files with no dependencies, so there is no dead import to shake. (The same
+   * rollup pass is what strips a `"use client"` directive; see markClientEntries above.) */
+  treeshake: false,
+  splitting: false,
+  sourcemap: false,
+  /* Node 22, not the shared es2021 target. This is a CLI that only ever runs under the `engines`
+   * Node — and it uses TOP-LEVEL AWAIT (the catalog load, the serve loop), which es2021 rejects
+   * outright. Overriding the target here rather than raising it globally keeps the library's own
+   * output where the consumer-facing browser matrix wants it. */
+  target: "node22",
+  onSuccess: async () => {
+    /* The catalog the SHIPPED server reads. Copied rather than imported, so it stays a JSON file a
+     * consumer (or their agent) can read straight out of `node_modules` with no MCP client at all —
+     * which is why `exports` names it too. Inlining it into the bundle would hide it. */
+    copyFileSync("catalog.json", "dist/catalog.json");
+  },
+} satisfies Options;
+
+export default defineConfig([CLIENT, SERVER, ICONS, BIN]);

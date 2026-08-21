@@ -5,6 +5,17 @@
   "type": "module",
   "license": "MIT",
   "author": "Jenosize",
+  "homepage": "https://jenosize-dev-ai-05.github.io/jenosize-ui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jenosize-dev-ai-05/jenosize-ui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jenosize-dev-ai-05/jenosize-ui/issues"
+  },
+  "bin": {
+    "jenosize-ui-mcp": "./dist/mcp.js"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -317,20 +328,21 @@
       "import": "./dist/icons/flag.js"
     },
     "./theme.css": "./dist/theme.css",
-    "./styles.css": "./dist/styles.css"
+    "./styles.css": "./dist/styles.css",
+    "./catalog.json": "./dist/catalog.json"
   },
   "scripts": {
     "build": "node scripts/clean-dist.mjs && tsup && pnpm build:css",
     "build:css": "tailwindcss -i src/styles/styles.css -o dist/styles.css --minify",
-    "build:play": "vite build --base ./ --outDir ../dist-play --emptyOutDir",
+    "build:play": "vite build --base /jenosize-ui/ --outDir ../dist-play --emptyOutDir && node scripts/finish-pages.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "vite",
     "preview": "vite preview",
     "test": "vitest",
     "test:run": "vitest run",
     "coverage": "vitest run --coverage",
-    "test:visual": "playwright test --workers=2",
-    "test:visual:update": "playwright test --update-snapshots --workers=2",
+    "test:visual": "playwright test --workers=1",
+    "test:visual:update": "playwright test --update-snapshots --workers=1",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -442,7 +454,6 @@
   },
   "devDependencies": {
     "@base-ui/react": "^1.6.0",
-    "@modelcontextprotocol/sdk": "^1.29.0",
     "@playwright/test": "^1.61.1",
     "@tailwindcss/cli": "^4.0.0",
     "@tailwindcss/vite": "^4.0.0",
