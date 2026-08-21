@@ -1,5 +1,17 @@
 #!/bin/sh
-# jenosize-ui pre-push gate — runs the FULL suite (fast gates + tests + build) before
-# code leaves the machine. Activated via core.hooksPath (scripts/setup-hooks.mjs).
-# Bypass once with `git push --no-verify`.
-exec node "$(dirname "$0")/../scripts/run-gates.mjs" full
+# jenosize-ui pre-push gate. Two proofs, and they are not the same proof twice:
+#
+#   1. `ci:local` — the CI list (`gates ci`) in a CLEAN WORKTREE at HEAD. Every gate reads the
+#      working tree, so a gate can pass here on state CI does not have: a stale `dist/`, a gitignored
+#      path, a file you forgot to `git add`, a lockfile a plain `pnpm install` quietly fixed. That is
+#      not theoretical — a leftover `dist/` kept `pnpm lint` green locally while it failed every CI
+#      run, and since the Pages `deploy` job is `needs: gates`, the docs site stopped publishing for
+#      three weeks with every hook green. See scripts/ci-local.mjs.
+#   2. `gates full` — the whole suite in THIS tree, which is the only place the pixel gate can run
+#      (it needs the committed `*-darwin.png` baselines and a dev server on the pinned :5173).
+#
+# Activated via core.hooksPath (scripts/setup-hooks.mjs). Bypass once with `git push --no-verify`.
+set -e
+DIR="$(dirname "$0")"
+node "$DIR/../scripts/ci-local.mjs"
+exec node "$DIR/../scripts/run-gates.mjs" full

@@ -349,6 +349,7 @@
     "format:check": "prettier --check .",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check",
     "gates": "node scripts/run-gates.mjs",
+    "ci:local": "node scripts/ci-local.mjs",
     "ref:uui": "node scripts/sync-uui-ref.mjs",
     "gen:component": "node scripts/gen-component.mjs",
     "check:component": "node scripts/check-component.mjs",
