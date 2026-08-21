@@ -1,0 +1,24 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "jenosize-ui",
+  "description": "Opinionated React 19 component library — Base UI headless behavior with 100% original Tailwind CSS v4 visuals. Data-first, flat-only APIs; semantic design tokens; 57 components across the form, navigation, overlay, data-display and chart families.",
+  "folders": ["docs"],
+  "excludeFolders": [".refs", "dist", "node_modules", "tests", "playground/public", "src/components/icons", ".claude"],
+  "excludeFiles": ["CLAUDE.md", "AGENTS.md", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "docs/IMPLEMENTATION-PLAN.md", "docs/components/_TEMPLATE.md"],
+  "rules": [
+    "Install from the public npm registry: `pnpm add jenosize-ui`. Peer deps you install yourself: `@base-ui/react@>=1`, `react@>=19`, `react-dom@>=19`, `tailwindcss@>=4`. Then import the stylesheet once at the app entry: `import \"jenosize-ui/styles.css\"` (or `import \"jenosize-ui/theme.css\"` to take only the tokens into your own Tailwind v4 setup).",
+    "Import from the root barrel (`import { Button } from \"jenosize-ui\"`) or a per-component subpath (`import { Button } from \"jenosize-ui/button\"`) — the subpath is tree-shaken and ships no engine chunks it does not need.",
+    "List-driven components are data-first and flat-only: pass an `options` array (Select, Combobox, RadioGroup, CheckboxGroup, TagGroup), `items` (DropdownMenu, Tabs), `stops` (Slider), or `columns` + `rows` via `useTable()` (Table). There are NO exported compound parts (no `Select.Root`, no `Tabs.List`) — do not write them.",
+    "A component taking a hook instance takes ONLY that instance and the prop is required: `const table = useTable({ rows, columns }); <Table table={table} />`. Never pass `rows`/`columns` to `<Table>` directly.",
+    "Never pass raw colors. `className` is for layout and spacing only, merged via `cn()`; it never restyles internals. Visual variants come from the component's own closed unions (`variant`, `color`, `size`, `shape`).",
+    "The default `size` is always `md` on every component. Bar controls (Input/Select/Button) are `sm` (h-9) · `md` (h-10) · `lg` (h-11); the toggle family (Checkbox/RadioGroup/Switch) has only `md` and `lg`.",
+    "A leading/trailing content slot is ALWAYS named `leading` / `trailing` and is `ReactNode` — never `leadingIcon`, `startIcon`, `prefix` or `suffix`. A string passed to `leading`/`trailing` renders as a muted affix.",
+    "Polymorphism uses Base UI's `render` prop, never an `as` string prop.",
+    "Field controls wire validity through `invalid?: boolean` plus `error?: string` (a non-empty `error` implies `invalid`). `fullWidth` defaults to `true` on every Field control; bound a field with a width in `className` (`w-64`), not with `min-w-*`.",
+    "For links, set the router's component once app-wide via `<JenosizeUIProvider link={Link}>` (a component, not an element), or per item via a `render` prop. With neither, plain `<a href>` is rendered.",
+    "All user-facing copy is overridable through the same two layers: `<JenosizeUIProvider labels={{ table: {…} }}>` app-wide, or a per-instance `labels` prop. `locale`, `timeZone`, `era` and `weekStartsOn` ride the same provider.",
+    "Icons come from `jenosize-ui/icons` (plus `/payment`, `/app`, `/integration`, `/flag`), all with an `-Icon` suffix, and accept only `className` and `strokeWidth` — no `size` number, no `color` string.",
+    "Colors as VALUES (chart palettes, SVG fills, picker swatches) come from `token(\"brand-600\")` — a closed union — never a hand-written `var(--color-…)`."
+  ],
+  "previousVersions": []
+}
