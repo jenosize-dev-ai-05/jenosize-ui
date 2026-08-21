@@ -218,6 +218,29 @@ export default [
     },
   },
 
+  // --- the dist-types interop fixtures: they import BUILD OUTPUT on purpose ---
+  //
+  // `tests/dist-types/*` type-checks the built `dist/*.d.ts` — the cross-entry interop `pnpm
+  // typecheck` structurally cannot see — so its imports name `../../dist/<entry>` by design. That
+  // path does not exist until `pnpm build` runs, and `build` is a FULL-only gate that comes AFTER
+  // `lint`, so on a clean checkout the resolver is being asked about a file no earlier step has
+  // produced.
+  //
+  // Locally it passed for the wrong reason: a stale `dist/` from a previous build was sitting there.
+  // On CI there is none, so `pnpm lint` failed with two `import-x/no-unresolved` errors and took the
+  // whole `gates ci` run down with it — which meant the `deploy` job (`needs: gates`) was SKIPPED and
+  // GitHub Pages had never once published a new build. Three consecutive red runs, all of them this.
+  //
+  // Off rather than resolved: `pnpm dist-types:check` is what validates these files, against the real
+  // built output, at the point in the suite where it exists. A linter guessing about build artifacts
+  // adds nothing that gate does not already prove.
+  {
+    files: ["tests/dist-types/**/*.{ts,tsx}"],
+    rules: {
+      "import-x/no-unresolved": "off",
+    },
+  },
+
   // eslint-config-prettier LAST — turn off stylistic rules; prettier owns formatting.
   eslintConfigPrettier,
 ];
