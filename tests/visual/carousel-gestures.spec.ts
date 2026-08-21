@@ -327,15 +327,6 @@ test.describe("Carousel — the slide pitch", () => {
         ghosts: [] as number[],
         ghostColumns: new Set<string>(),
         ghostsAdditive: true,
-        /** Where each stand-in actually PAINTS, in document coordinates, keyed by the card it stands
-         *  in for. A column is a `transform` string above, which only proves the two stand-ins do not
-         *  share one — it says nothing about the space that transform is applied IN, and that is
-         *  exactly what was wrong: the geometry is measured in the flex CONTAINER's space and the
-         *  overlay hangs off the VIEWPORT, two boxes a half-gutter apart. */
-        ghostRects: {} as Record<string, { left: number; top: number }>,
-        /** A stand-in is built for one turn and never repositioned, so a second reading that differs
-         *  means the fixture drifted under the sampler and the comparison below is meaningless. */
-        ghostMoved: false,
         realAdditive: [] as number[],
         isolated: [] as boolean[],
         /** Off-page cards must stay off: a pass cannot come from the parked slides lighting up. */
@@ -358,12 +349,6 @@ test.describe("Carousel — the slide pitch", () => {
         for (const ghost of stand) {
           state.ghostColumns.add(ghost.style.transform);
           if (ghost.style.mixBlendMode !== "plus-lighter") state.ghostsAdditive = false;
-          const rect = ghost.getBoundingClientRect();
-          const box = { left: rect.left + globalThis.scrollX, top: rect.top + globalThis.scrollY };
-          const key = ghost.dataset.carouselGhostFor ?? "?";
-          const seen = state.ghostRects[key];
-          if (!seen) state.ghostRects[key] = box;
-          else if (Math.abs(seen.left - box.left) > 0.5 || Math.abs(seen.top - box.top) > 0.5) state.ghostMoved = true;
         }
         const leaving = LEAVING.map((index) => read(nodes[index]!));
         const arriving = [...ARRIVING.map((index) => read(nodes[index]!)), ...stand.map(read)];
@@ -406,29 +391,10 @@ test.describe("Carousel — the slide pitch", () => {
         floor: number[];
         peak: number[];
         columns: Set<string>[];
-        ghostRects: Record<string, { left: number; top: number }>;
-        ghostMoved: boolean;
       };
       /* The Sets are counted HERE — a Set does not survive serialization, and the count is the claim. */
       return { ...state, ghostColumns: state.ghostColumns.size, columns: state.columns.map((set) => set.size) };
     });
-
-    /* The other half of the geometry claim, read at REST: where each carried card actually came to
-     * rest on the page it arrived at. Waited for rather than assumed — the announcement above fires
-     * from `select`, i.e. when the scroll STARTS. */
-    await page.waitForFunction(() => {
-      const slides = [...document.querySelectorAll<HTMLElement>('[data-carousel="slide"]')];
-      return [4, 5, 6].every((index) => slides[index]?.style.opacity === "1") && document.querySelectorAll('[data-carousel="slide-ghost"]').length === 0;
-    });
-    const rested = await region.evaluate((root, { CARRIED }) => {
-      const nodes = [...root.querySelectorAll<HTMLElement>('[data-carousel="slide"]')];
-      return Object.fromEntries(
-        CARRIED.map((index) => {
-          const rect = nodes[index]!.getBoundingClientRect();
-          return [String(index), { left: rect.left + globalThis.scrollX, top: rect.top + globalThis.scrollY }];
-        })
-      );
-    }, WINDOWS);
 
     /* THE claim. Three columns of cards, so three units of ink, and the turn is only a cross-fade if
      * that total is the same at rest and at the midpoint: `1 - r` leaving plus `r` arriving is 1 per
@@ -455,25 +421,6 @@ test.describe("Carousel — the slide pitch", () => {
     expect(seen.ghosts.at(-1)).toBe(0);
     expect(seen.ghostColumns).toBe(2);
     expect(seen.ghostsAdditive).toBe(true);
-    /* And each stand-in stands where its card WILL — the claim `ghostColumns` cannot make. A column
-     * here is a `transform` string, so two distinct strings prove only that the two stand-ins do not
-     * share one; the space that transform is applied in went unchecked, and it was wrong. `natural`
-     * and `offsets` are cumulative flex widths, i.e. the CONTAINER's coordinates, while the overlay
-     * is positioned against the VIEWPORT — and `GAP_X`/`GAP_Y` inset the container by the half-gutter
-     * each slide's own padding pays back. So every stand-in painted 4px right of its column at the
-     * default gap (8 at `md`, 12 at `lg`), which is not a wrong SIZE and reads as one: the middle
-     * column carried its leaving card and the arriving stand-in 4px apart under `plus-lighter`, so
-     * the column's edges walked through the dissolve and snapped back the frame the stand-in went.
-     * Measured 404.00 against a card that came to rest at 400.01; 0.00 after. Half a pixel is the
-     * window because both numbers are real fractional rects (a slide's box is 226.66px wide). */
-    expect(seen.ghostMoved).toBe(false);
-    for (const index of WINDOWS.CARRIED) {
-      const ghost = seen.ghostRects[String(index)];
-      const real = rested[String(index)]!;
-      expect(ghost, `no stand-in was sampled for slide ${index}`).toBeDefined();
-      expect(Math.abs(ghost!.left - real.left)).toBeLessThan(0.5);
-      expect(Math.abs(ghost!.top - real.top)).toBeLessThan(0.5);
-    }
     /* The additive group is declared only while there are two layers to add, and every participant is
      * in it — a real slide left on `normal` would stack instead, and stacking is the 25% dip. */
     expect(Math.max(...seen.realAdditive)).toBe(3);

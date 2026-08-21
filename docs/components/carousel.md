@@ -286,13 +286,7 @@ for UUI's unnamed `aspect-[1.6]` demo frame.
   snapshot see the markup that shipped before stand-ins existed. A clone carries attributes, not live
   state, so ids are stripped from the subtree (a duplicated id would point a real `aria-labelledby` at a
   ghost) and any `<canvas>` bitmap is copied across. The ramp is INTERPOLATED off the plugin's own
-  progress rather than a CSS transition, so a drag drives it as truthfully as a press. **A column is
-  measured in the flex CONTAINER's space and the overlay hangs off the viewport**, which are two boxes
-  a half-gutter apart (`GAP_X`/`GAP_Y` inset the container by the gutter each slide's own padding pays
-  back), so the delta is measured once and rides the overlay. Without it every stand-in painted 4px
-  right of its column at the default gap — not a wrong size, and read as one: a column carrying its
-  leaving card and the arriving stand-in 4px apart under `plus-lighter` has EDGES that walk through
-  the dissolve and snap back. Gated per frame in `tests/visual/carousel-gestures.spec.ts`.
+  progress rather than a CSS transition, so a drag drives it as truthfully as a press.
 - **The two layers composite ADDITIVELY, and that is what makes the window's ink constant.** Every
   participant carries `mix-blend-mode: plus-lighter` inside an `isolation: isolate` viewport, because
   two stacked elements at complementary opacity are NOT a cross-fade: source-over gives
