@@ -67,7 +67,15 @@ describe("icon catalogue — shape", () => {
 });
 
 describe("icon catalogue — rendering", () => {
-  it("renders every icon in every family without throwing", () => {
+  /* 30s, not vitest's default 5s, and the budget is the POINT of the test rather than a concession.
+   * This one `it` mounts and unmounts all 2,643 catalogue exports in a loop — it is the only place
+   * every generated glyph is executed, so splitting it per family would only move the same work into
+   * five slower assertions. It runs in ~0.8s on an idle machine, which is why the default looked
+   * generous; under the full 130-file parallel suite it crossed 5s and FAILED THE RELEASE GATES twice,
+   * on nothing but scheduler luck. A budget that is 6x the observed cost is a real ceiling; one that
+   * is 6x on an idle machine and 0.9x on a busy one is a coin flip, and a coin flip in a blocking gate
+   * is worse than no gate — it teaches you to re-run instead of to read. */
+  it("renders every icon in every family without throwing", { timeout: 30_000 }, () => {
     for (const [family, entries] of Object.entries(FAMILIES)) {
       for (const [name, Icon] of entries) {
         const { container, unmount } = render(<Icon />);
