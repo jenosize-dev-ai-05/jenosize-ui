@@ -2,12 +2,41 @@ import { test, expect } from "@playwright/test";
 
 import { REGISTRY } from "../../playground/components-registry";
 
-// Auto-grows: every registry entry flipped to `status: "ready"` is screenshotted in light + dark.
-// All 40 entries are ready today, so this is 80 baselines and it needs no maintenance to stay
-// exhaustive — flipping a new page to `ready` enrolls it. A page whose baseline does not exist yet
-// FAILS rather than being quietly created; generate it with
-// `pnpm exec playwright test -g "<slug>" --update-snapshots`.
-const ready = REGISTRY.flatMap((group) => group.items).filter((item) => item.status === "ready");
+// Auto-grows: every registry entry flipped to `status: "ready"` is screenshotted in light + dark, so
+// this needs no maintenance to stay exhaustive — flipping a new page to `ready` enrolls it. A page
+// whose baseline does not exist yet FAILS rather than being quietly created; generate that one
+// page's pair with `pnpm exec playwright test -g "<slug> —" --update-snapshots=all`.
+//
+// Derive the counts rather than writing them here: they went stale on every page that shipped.
+// `ls tests/visual/__screenshots__ | wc -l` and `pnpm exec playwright test --list | tail -1`.
+//
+// The one exception to "every ready page" is CLIPPED_ELSEWHERE, below.
+/**
+ * Slugs whose page is too tall to RASTER as one surface, and is gated by its own clipped spec.
+ *
+ * `fullPage` is not "a picture of the page": `captureBeyondViewport` does not scroll, so the whole
+ * document composites as ONE surface at one instant. `table` is **1280 × 51,870px — 66.4 million
+ * pixels, ~265 MB of raster, 57 viewports tall and 13× the median baseline** — and over the
+ * renderer's shared raster budget Chromium does not throw. It leaves tiles unrastered and the
+ * readback returns flat background: both PNGs came back the right SIZE (so layout ran) with **zero
+ * ink from y≈4,000 down**, and the diff read 0.02 against a 1% budget, because a page that is mostly
+ * background loses 47,000px of itself as "2% changed". Playwright's two safety nets both pass it —
+ * it captures twice and waits for the two to MATCH, and two equally blank captures match.
+ *
+ * `--workers=1` is not the fix and was tried: green once, failed the very next run. Serialising
+ * removes contention between two captures; the allocation is already at the ceiling on its own.
+ *
+ * So the page is covered by **`table-stories.spec.ts`** instead — one element-clipped shot per
+ * top-level section (biggest 9.4 MP) plus a viewport shot of the head for the shell chrome. Same
+ * coverage, never in one allocation, and a failure names the section it is in.
+ *
+ * **This set is a last resort, not a knob.** A page that lands here loses its whole-page baseline —
+ * block order, page height and the sidebar beside it — and owes a replacement spec in the same
+ * commit. Nothing else is near the ceiling: the next tallest ready page is under a fifth of this one.
+ */
+const CLIPPED_ELSEWHERE = new Set(["table"]);
+
+const ready = REGISTRY.flatMap((group) => group.items).filter((item) => item.status === "ready" && !CLIPPED_ELSEWHERE.has(item.slug));
 
 // Local placeholder for the demo avatars (pravatar) so screenshots never depend
 // on a network image.

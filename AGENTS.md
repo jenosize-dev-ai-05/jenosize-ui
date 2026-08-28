@@ -48,7 +48,7 @@ by the MIT sources and stays; brand positioning does not. Enforced by `pnpm lice
 | `pnpm build`                                                         | `tsup` + `build:css` → `dist/`                                                                                                                                                                                                        |
 | `pnpm lint` / `pnpm format:check`                                    | eslint / prettier gates                                                                                                                                                                                                               |
 | `pnpm test:run`                                                      | Vitest (unit + a11y — an axe assertion per component is gated, see §10)                                                                                                                                                               |
-| `pnpm test:visual`                                                   | Playwright pixel gate: 63 ready pages × 2 themes (FULL-only — boots Vite, ~8m). `--workers=2` is IN the script — see §9: the `table` capture is 66 megapixels and the suite has no margin left above it                               |
+| `pnpm test:visual`                                                   | Playwright pixel gate: 62 ready pages × 2 themes `fullPage` ＋ `table` clipped per section (FULL-only — boots Vite, ~4.2m). See §9: a `fullPage` capture has a silent raster ceiling and `table`'s 66 megapixels were over it         |
 | `pnpm coverage`                                                      | coverage report, deliberately NOT gated (no threshold — see §10)                                                                                                                                                                      |
 | `pnpm gen:component <name> --primitive <x>`                          | scaffold a component (see the `new-component` skill)                                                                                                                                                                                  |
 | `pnpm check:component <name>`                                        | the deterministic component gate                                                                                                                                                                                                      |
@@ -638,41 +638,55 @@ tag**; there is no flag in the registry to remember to delete, and adding one fa
 mid-feature and they go quiet — that is the contract, not a bug), and **any screenshot must pin
 `?changed=off`** the same way it pins `?theme=` (`playground/index.html` reads both). `test:visual`
 already sets `localStorage["jz-changed"] = "off"` before first paint, because the sidebar sits inside
-all 126 `fullPage` baselines and a dirty tree would otherwise fail every one of them.
+every `fullPage` baseline (and inside `table head`) and a dirty tree would otherwise fail all of them.
 
-**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 63 pages × 2 themes = 126
-baselines, plus the calendar-drag, dropzone-drop, QR decode/download, scroll-overscroll,
-RTE-popover-overflow, RTE-read-only-task, RTE-prose-parity, RTE-fullscreen and carousel-gesture
-specs — **200 tests across 12 spec files**, run by `pre-push` and by `pnpm release`. Derive these
-numbers rather than trusting them (`ls tests/visual/__screenshots__ | wc -l`,
+**Every ready page is pixel-gated (`pnpm test:visual`, in the FULL suite).** 62 pages × 2 themes = 124
+`fullPage` baselines — `table` is the ONE exception and is clipped instead, see below — plus the
+calendar-drag, dropzone-drop, QR decode/download, scroll-overscroll, RTE-popover-overflow,
+RTE-read-only-task, RTE-prose-parity, RTE-fullscreen, carousel-gesture and table-stories
+specs — **218 tests across 13 spec files, 144 baselines**, run by `pre-push` and by `pnpm release`.
+Derive these numbers rather than trusting them (`ls tests/visual/__screenshots__ | wc -l`,
 `pnpm exec playwright test --list | tail -1`); they go stale on every page that ships — they were
-written as 58/116/151, then 61/122/170, then 62/124/180, then 63/126/185, and were three pages behind
-within days each time.
+written as 58/116/151, then 61/122/170, then 62/124/180, then 63/126/185, then 63/126/200, and were
+three pages behind within days each time.
 
-**The suite has NO MARGIN above the `table` page, and one worker does not buy any.** A `fullPage` capture is
+**A `fullPage` capture has a SILENT raster ceiling, and `table` was over it.** A `fullPage` capture is
 not "a picture of the page": Chromium's `captureBeyondViewport` does not scroll, so it must composite
 the WHOLE document as one surface at one instant. `table` is 1280 × 51,870px — **66.4 million pixels,
 ~265 MB of raster, 57 viewports tall and 13× the median baseline** — and a renderer's raster budget is
 shared across every page open in the process. Over budget, Chromium does not throw: it leaves those
-tiles unrastered and the readback returns flat background. Measured, with the carousel ghost-origin
-fix in and two workers: both PNGs 1280 × 51,870 (so LAYOUT ran), zero ink in the actual from y≈4,000
-down where the baseline has thousands of marks, and a diff ratio of 0.02 — because the page is mostly
-background, losing 47,000px of it reads as a 2% diff against a 1% budget tuned for antialiasing noise.
-Both safety nets pass it: Playwright screenshots twice and waits for the two to MATCH, and two equally
-blank captures match. `--workers=1` was tried and is NOT the fix: it passed once (200/200, 7.8m against 4.0m) and failed
-the very next run, in the release gates. Serialising removes contention between two captures; it does
-nothing about a single 265 MB allocation that is already at the ceiling. The carousel ghost-origin fix
-is therefore held out of 0.3.0 rather than shipped behind a serialised gate. **The
-real fix is to stop asking for 66 megapixels in one allocation**: a `table-stories.spec.ts` of
-element-clipped VIEWPORT shots, exactly what `map-stories.spec.ts` already does and for exactly the
-same reason. Do that before the map re-lands (it adds 6 more captures to this suite), then put
-`--workers=2` back.
+tiles unrastered and the readback returns flat background. Measured, with two workers: both PNGs
+1280 × 51,870 (so LAYOUT ran), zero ink in the actual from y≈4,000 down where the baseline has
+thousands of marks, and a diff ratio of 0.02 — because the page is mostly background, losing 47,000px
+of it reads as a 2% diff against a 1% budget tuned for antialiasing noise. Both safety nets pass it:
+Playwright screenshots twice and waits for the two to MATCH, and two equally blank captures match.
+`--workers=1` was tried and was NOT the fix: it passed once (200/200, 7.8m against 4.0m) and failed the
+very next run, in the release gates. Serialising removes contention between two captures; it does
+nothing about a single 265 MB allocation that is already at the ceiling.
+
+**The fix, shipped: stop asking for 66 megapixels in one allocation.**
+**`tests/visual/table-stories.spec.ts`** covers that page instead — one **element-clipped** shot per
+top-level `<section id>` (nine of them; the biggest, `toolbar`, is 952 × 9,876 = **9.4 MP, seven times
+under what broke**) plus one **viewport** shot of the head, which is where the shell chrome (sidebar,
+topbar, page header, section nav) is still gated now that `pages.spec.ts` skips the slug via its
+`CLIPPED_ELSEWHERE` set. Same coverage, never in one allocation, and a failure names the section it is
+in instead of being an unpainted region somewhere in 51,870px. Two things that file keeps and a copy
+of it must too: it **scrolls the section's top to y=140 by hand** before capturing (the `Topbar` is
+`sticky top-0 h-14` and `SectionNav` is `sticky top-14`, and a sticky bar paints at the SCROLLPORT's
+top — a section's box starting at y=0 gets its first 140px covered INSIDE the clip; the section's own
+`scroll-mt-28` is 112px, 28px short), and it **asserts a `CLIP_CEILING`** so a section that grows into
+a second table page fails by name rather than quietly spending the raster this file reclaimed. The
+suite went 8m → 4.2m and stopped being load-flaky. `--workers=2` stays in the script because it is
+faster, not because it is the ceiling.
+`CLIPPED_ELSEWHERE` is a last resort, not a knob: a page that lands there loses its whole-page
+baseline (block order, page height, the sidebar beside it) and owes a replacement spec in the same
+commit. Nothing else is near — the next tallest ready page is under a fifth of `table`.
 Flipping a page to `ready` enrolls it automatically, and its first run FAILS (a missing baseline is
 never quietly created): generate that one page's pair with
 `pnpm exec playwright test -g "<slug> —" --update-snapshots=all` (`=all`, because a bare
 `--update-snapshots` only writes on FAILURE and therefore no-ops under the 1% tolerance; the trailing
 em-dash scopes to the two `pages.spec.ts` tests). **Never** bare `test:visual:update` —
-it rewrites all 126. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
+it rewrites all 144. Only the macOS `*-darwin.png` set exists; there is no Linux set and no container
 to make one.
 
 ## 10. Guardrails
