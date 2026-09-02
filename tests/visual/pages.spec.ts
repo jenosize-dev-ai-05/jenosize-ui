@@ -136,6 +136,30 @@ for (const item of ready) {
         { polling: 100, timeout: 20_000 }
       );
 
+      /* ── the map's own settle — correction C7, the mitigation the risk register PRESCRIBED and that
+       *    was never built.
+       *
+       * The height window above is a HEIGHT check. It says nothing about whether a WebGL canvas has
+       * finished painting, so the old map page passed by luck: twelve maps happened to be done inside
+       * 700ms on one machine. That is a race sitting latent, and the table-flake precedent already
+       * proved a bigger timeout does not fix a race.
+       *
+       * `data-map-idle` is the deterministic answer. It is `"true"` only when MapLibre has fired
+       * `idle` AND the component's own generation has been applied — and it flips back to `"false"` on
+       * any camera move or data change, so a waiter cannot latch a stale `true` and shoot mid-repaint.
+       * `data-map-status` distinguishes "not idle yet" from "will never be idle".
+       *
+       * Costs nothing globally: with `<MapStage>` in place this is usually ONE node on the data-map
+       * page and zero everywhere else. */
+      await page.waitForFunction(
+        () => {
+          const nodes = [...document.querySelectorAll("[data-map-idle]")];
+          return nodes.every((n) => n.getAttribute("data-map-idle") === "true" || n.getAttribute("data-map-status") === "unsupported");
+        },
+        undefined,
+        { polling: 100, timeout: 20_000 }
+      );
+
       await expect(page).toHaveScreenshot(`${item.slug}-${theme}.png`, { fullPage: true });
     });
   }
