@@ -1,9 +1,9 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
   "projectTitle": "jenosize-ui",
-  "description": "Opinionated React 19 component library — Base UI headless behavior with 100% original Tailwind CSS v4 visuals. Data-first, flat-only APIs; semantic design tokens; 57 components across the form, navigation, overlay, data-display and chart families.",
+  "description": "Opinionated React 19 component library — Base UI headless behavior with 100% original Tailwind CSS v4 visuals. Data-first, flat-only APIs; semantic design tokens; 64 components across form, navigation, overlay, data-display, chart and map families.",
   "folders": ["docs"],
-  "excludeFolders": [".refs", "dist", "node_modules", "tests", "playground/public", "src/components/icons", ".claude"],
+  "excludeFolders": [".refs", "dist", "node_modules", "tests", "playground/fixtures", "playground/public", "src/components/icons", ".claude"],
   "excludeFiles": ["CLAUDE.md", "AGENTS.md", "CHANGELOG.md", "THIRD-PARTY-NOTICES.md", "docs/IMPLEMENTATION-PLAN.md", "docs/components/_TEMPLATE.md"],
   "rules": [
     "Install from the public npm registry: `pnpm add jenosize-ui`. Peer deps you install yourself: `@base-ui/react@>=1`, `react@>=19`, `react-dom@>=19`, `tailwindcss@>=4`. Then import the stylesheet once at the app entry: `import \"jenosize-ui/styles.css\"` (or `import \"jenosize-ui/theme.css\"` to take only the tokens into your own Tailwind v4 setup).",

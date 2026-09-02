@@ -200,6 +200,7 @@ be documented-but-unreachable.
 - [inline-banner](./components/inline-banner.md)
 - [qr-code](./components/qr-code.md)
 - [carousel](./components/carousel.md)
+- [data-map](./components/data-map.md)
 - [color-picker](./components/color-picker.md)
 - [card](./components/card.md)
 - [skeleton](./components/skeleton.md)

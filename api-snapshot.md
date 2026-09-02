@@ -5,7 +5,7 @@
      Every line below is a public contract: a removed/renamed export or a changed
      signature is a BREAKING change for tag-pinned consumers. Review diffs carefully. -->
 
-## `jenosize-ui`  —  638 exports
+## `jenosize-ui`  —  724 exports
 
 - `interface` **ActiveFilter** — <K extends string = string> { key: K; label: string; display: string; clear: () => void; }
 - `function` **AlertDialog** — (props: AlertDialogProps): React.JSX.Element
@@ -17,6 +17,7 @@
 - `function` **AreaChart** — <T extends object>({ fill, band, stacked, curve, ...rest }: AreaChartProps<T>): JSX.Element
 - `interface` **AreaChartProps** — <T extends object> extends CartesianChartBaseProps<T> { fill?: AreaFill; band?: AreaBand; stacked?: boolean; curve?: ChartCurve; }
 - `type` **AreaFill** — "gradient" | "solid" | "none"
+- `function` **areasLayer** — (spec: MapAreasLayerSpec): MapAreasLayer
 - `function` **attachChildren** — <Id extends string>(nodes: readonly TreeNode<Id>[], id: Id, children: readonly TreeNode<Id>[]): readonly TreeNode<Id>[]
 - `function` **Avatar** — (props: AvatarProps): React.JSX.Element
 - `function` **AvatarAddButton** — (props: AvatarAddButtonProps): React.JSX.Element
@@ -51,6 +52,8 @@
 - `function` **BarChart** — <T extends object>({ stacked, layout, ...rest }: BarChartProps<T>): JSX.Element
 - `interface` **BarChartProps** — <T extends object> extends CartesianChartBaseProps<T> { stacked?: boolean; layout?: BarLayout; }
 - `type` **BarLayout** — "columns" | "bars"
+- `type` **BinStrategy** — "quantile" | "equal" | readonly number[]
+- `type` **BoundsTuple** — readonly [west: number, south: number, east: number, north: number]
 - `function` **Breadcrumb** — (props: BreadcrumbProps): React.JSX.Element | null
 - `type` **BreadcrumbDivider** — "chevron" | "slash"
 - `interface` **BreadcrumbItem** — { label?: React.ReactNode; ariaLabel?: string; leading?: React.ReactNode; trailing?: React.ReactNode; href?: string; onClick?: (event: React.MouseEvent<HTMLElement>) => void; render?: React.ReactElement; className?: string; }
@@ -84,6 +87,8 @@
 - `type` **CalloutProps** — CalloutBaseProps & CalloutVisual
 - `type` **CalloutSize** — "sm" | "md" | "lg"
 - `type` **CalloutVisual** — { icon?: React.ReactNode; color?: SemanticColor; illustration?: never; } | { illustration: IllustrationType; icon?: never; color?: never; }
+- `interface` **CameraMove** — extends CameraTarget { readonly transition?: CameraTransition; readonly duration?: number; readonly padding?: PaddingBox; }
+- `interface` **CameraPosition** — { readonly center: LngLatTuple; readonly zoom: number; readonly bearing: number; readonly pitch: number; }
 - `function` **Card** — ({ variant, shadow, padding, dividers, title, description, leading, trailing, footer, className, children, ...rest }: CardProps): React.JSX.Element
 - `const` **CARD_ICON** — Record<CardType, ReactNode>
 - `const` **CARD_SURFACE_VARIANTS** — readonly CardSurfaceVariant[]
@@ -133,6 +138,7 @@
 - `interface` **CheckboxGroupProps** — <V extends string = string> extends Omit<React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "color"> { value?: NoInfer<V>[]; defaultValue?: NoInfer<V>[]; onValueChange?: (value: V[], event: Event) => void; options?: readonly CheckboxGroupOption<V>[]; selectAllLabel?: React.ReactNode; allValues?: readonly NoInfer<V>[]; size?: CheckboxSize; orientation?: CheckboxGroupOrientation; disabled?: boolean; label?: React.ReactNode; required?: boolean; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; className?: string; children?: React.ReactNode; }
 - `interface` **CheckboxProps** — extends React.AriaAttributes { size?: CheckboxSize; label?: React.ReactNode; hint?: React.ReactNode; checked?: boolean; defaultChecked?: boolean; indeterminate?: boolean; onCheckedChange?: (checked: boolean, event: Event) => void; disabled?: boolean; required?: boolean; invalid?: boolean; error?: string; bordered?: boolean; name?: string; value?: string; parent?: boolean; id?: string; inputRef?: React.Ref<HTMLInputElement>; className?: string; }
 - `type` **CheckboxSize** — "md" | "lg"
+- `function` **choroplethLayer** — <Row>(spec: MapChoroplethLayerSpec<Row>): MapChoroplethLayer<Row>
 - `function` **CloseButton** — (props: CloseButtonProps): React.ReactElement<unknown, string | React.JSXElementConstructor<any>>
 - `type` **CloseButtonLabels** — LabelOverrides<typeof CLOSE_BUTTON_LABELS>
 - `interface` **CloseButtonProps** — extends useRender.ComponentProps<"button"> { size?: CloseButtonSize; theme?: CloseButtonTheme; label?: string; labels?: CloseButtonLabels; }
@@ -173,6 +179,8 @@
 - `interface` **ComboboxRootProps** — <Value extends string = string, Multiple extends boolean | undefined = false> extends Omit< BaseComboboxRootProps<Value, Multiple>, "onInputValueChange" | "items" | "value" | "defaultValue" > { value?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; defaultValue?: (Multiple extends true ? NoInfer<Value>[] : NoInfer<Value>) | null; size?: ComboboxSize; options?: OptionList<ComboboxOption<Value>>; selectionIndicator?: ComboboxIndicator; selectionIndicatorAlign?: ComboboxIndicatorAlign; label?: string; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; hideRequiredIndicator?: boolean; invalid?: boolean; error?: string; clearable?: boolean; fullWidth?: boolean; onInputChange?: BaseComboboxRootProps<Value, Multiple>["onInputValueChange"]; className?: string; }
 - `type` **ComboboxSize** — "sm" | "md" | "lg"
 - `function` **convertKind** — (value: ColorPickerValue, to: ColorKind): ColorPickerValue
+- `function` **DataMap** — ({ source, view, legend, controls, transport, textAlternative, fallback, gestures, attribution, labels: labelOverrides, onReady, className, ...rest }: DataMapProps): JSX.Element
+- `interface` **DataMapProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "onSelect"> { source?: MapTileSource; view: UseMapViewResult; legend?: MapLegendDisplay; controls?: readonly MapControl[]; transport?: "bar" | "none"; textAlternative?: MapTextAlternative; fallback?: MapFallback; gestures?: "cooperative" | "direct"; attribution?: string; labels?: MapLabels; onReady?: (handle: MapHandle) => void; }
 - `const` **DATE_PRESETS** — readonly DatePreset[]
 - `function` **DateCalendar** — (props: DateCalendarProps): React.JSX.Element
 - `interface` **DateCalendarProps** — extends DateCommonProps { value?: Date | null; defaultValue?: Date | null; onValueChange?: (value: Date | null) => void; "aria-label"?: string; }
@@ -194,6 +202,7 @@
 - `function` **DateRangePicker** — (props: DateRangePickerProps): React.JSX.Element
 - `interface` **DateRangePickerProps** — extends Omit<DatePickerProps, "value" | "defaultValue" | "onValueChange" | "placeholder"> { value?: DateRangeValue | null; defaultValue?: DateRangeValue | null; onValueChange?: (value: DateRangeValue) => void; presets?: readonly DatePreset[]; months?: 1 | 2; minNights?: number; maxNights?: number; placeholder?: string; }
 - `interface` **DateRangeValue** — { start: Date | null; end: Date | null; }
+- `const` **DEFAULT_MAP_SOURCE** — MapTileSource
 - `const` **DEFAULT_MAX_DIGITS** — 19
 - `function` **detectCardType** — (raw: string): CardType
 - `function` **Dialog** — (props: DialogProps): React.JSX.Element
@@ -206,6 +215,7 @@
 - `interface` **DrawerProps** — { trigger?: React.ReactElement; open?: boolean; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; side?: DrawerSide; size?: DrawerSize; backdrop?: OverlayBackdrop; showClose?: boolean; dividers?: PanelDividers; keepMounted?: boolean; dismissible?: boolean; container?: DrawerContainer; title?: React.ReactNode; description?: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; footer?: DrawerFooter; "aria-label"?: string; className?: string; children?: React.ReactNode; }
 - `type` **DrawerSide** — "left" | "right" | "top" | "bottom"
 - `type` **DrawerSize** — "sm" | "md" | "lg" | "fit"
+- `interface` **DrillFrame** — { readonly level: string; readonly parentId?: string; readonly parentLabel?: string; readonly parentBounds?: BoundsTuple; }
 - `function` **DropdownMenu** — <V extends string = string>(props: DropdownMenuProps<V>): React.JSX.Element
 - `interface` **DropdownMenuActionItem** — { id?: string; label: React.ReactNode; leading?: React.ReactNode; trailing?: React.ReactNode; shortcut?: string; variant?: DropdownMenuItemVariant; active?: boolean; disabled?: boolean; onClick?: (event: React.MouseEvent<HTMLElement>) => void; href?: string; render?: React.ReactElement; closeOnClick?: boolean; className?: string; }
 - `type` **DropdownMenuAlign** — "start" | "center" | "end"
@@ -250,6 +260,7 @@
 - `interface` **FileTypeGlyphProps** — { extension: FileExtension; className?: string; }
 - `type` **FilterValue** — { kind: "facet"; values: readonly string[] } | { kind: "text"; value: string } | { kind: "number"; min?: number; max?: number } | { kind: "dateRange"; from?: string; to?: string }
 - `function` **firstEnabledStep** — <V extends string>(items: readonly StepItem<V>[]): V | undefined
+- `interface` **FitBoundsMove** — { readonly bounds: BoundsTuple; readonly fit?: MapFitFraming; readonly padding?: PaddingBox; readonly duration?: number; readonly maxZoom?: number; readonly intro?: MapIntro; }
 - `function` **flattenColumns** — <Row, K extends string>(columns: TableColumns<Row, K>): TableColumn<Row, K>[]
 - `function` **formatCardNumber** — (raw: string, maxDigits?: number): string
 - `function` **formatColor** — (rgba: Rgba, format: ColorFormat): string
@@ -269,6 +280,7 @@
 - `type` **HeaderNavigationMobile** — "sheet" | "none"
 - `interface` **HeaderNavigationProps** — { items: NavLink[]; activeHref?: string; onNavigate?: (item: NavLink, event: React.MouseEvent<HTMLElement>) => void; logo?: React.ReactNode; logoHref?: string; actions?: React.ReactNode; secondary?: HeaderNavigationSecondary; subItems?: NavLink[]; secondaryActions?: React.ReactNode; align?: HeaderNavigationAlign; dividers?: PanelDividers; sticky?: boolean; mobile?: HeaderNavigationMobile; "aria-label"?: string; labels?: HeaderNavigationLabels; className?: string; }
 - `type` **HeaderNavigationSecondary** — "buttons" | "tabs" | "none"
+- `function` **heatmapLayer** — <Row>(spec: MapHeatmapLayerSpec<Row>): MapHeatmapLayer<Row>
 - `type` **HourCycle** — 12 | 24
 - `function` **Illustration** — ({ type, size, className }: IllustrationProps): React.JSX.Element
 - `const` **ILLUSTRATION_TYPES** — readonly ["box", "cloud", "credit-card", "documents"]
@@ -302,6 +314,7 @@
 - `function` **isWireDate** — (value: string): boolean
 - `function` **JenosizeUIProvider** — (props: JenosizeUIProviderProps): React.JSX.Element
 - `interface` **JenosizeUIProviderProps** — { link?: LinkComponent; labels?: LibraryLabels; locale?: LocaleConfig["locale"]; timeZone?: LocaleConfig["timeZone"]; era?: LocaleConfig["era"]; weekStartsOn?: LocaleConfig["weekStartsOn"]; children?: React.ReactNode; }
+- `interface` **JoinFeature** — { readonly id?: string | number; readonly properties?: Readonly<Record<string, unknown>> | null; }
 - `function` **KanbanBoard** — <Item, Col extends string = string, Lane extends string = string>(props: KanbanBoardProps<Item, Col, Lane>): React.JSX.Element
 - `type` **KanbanBoardLabels** — LabelOverrides<typeof KANBAN_BOARD_LABELS>
 - `interface` **KanbanBoardProps** — <Item, Col extends string = string, Lane extends string = string> { board: UseKanbanResult<Item, Col, Lane>; size?: KanbanSize; bordered?: boolean; handle?: KanbanHandle; height?: KanbanHeight; loading?: boolean; "aria-label"?: string; "aria-labelledby"?: string; labels?: KanbanBoardLabels; className?: string; }
@@ -324,13 +337,78 @@
 - `type` **KnownFileExtension** — keyof typeof FILE_TONE
 - `type` **Label** — <Ctx = void> [Ctx] extends [void] ? string : (ctx: Ctx) => string
 - `type` **LabelOverrides** — <T extends LabelTable> { [K in keyof T]?: T[K] extends (ctx: infer C) => string ? string | ((ctx: C) => string) : string; }
-- `interface` **LibraryLabels** — { avatar?: AvatarLabels; badge?: BadgeLabels; breadcrumb?: BreadcrumbLabels; calendar?: CalendarLabels; carousel?: CarouselLabels; chart?: ChartLabels; closeButton?: CloseButtonLabels; colorPicker?: ColorPickerLabels; combobox?: ComboboxLabels; dateInput?: DateInputLabels; datePicker?: DatePickerLabels; dropzone?: DropzoneLabels; field?: FieldLabels; form?: FormLabels; fileList?: FileListLabels; headerNavigation?: HeaderNavigationLabels; input?: InputLabels; kanbanBoard?: KanbanBoardLabels; numberInput?: NumberInputLabels; pagination?: PaginationLabels; paymentInput?: PaymentInputLabels; qrCode?: QrCodeLabels; richTextEditor?: RichTextEditorLabels; select?: SelectLabels; sidebarNavigation?: SidebarNavigationLabels; slider?: SliderLabels; tagInput?: TagInputLabels; table?: TableLabels; tag?: TagLabels; toast?: ToastLabels; tree?: TreeLabels; }
+- `interface` **LevelData** — { readonly type: "FeatureCollection"; readonly features: readonly LevelFeature[]; readonly bbox?: BoundsTuple; }
+- `interface` **LevelFeature** — { readonly type?: "Feature"; readonly id?: string | number; readonly geometry?: unknown; readonly properties?: Readonly<Record<string, unknown>> | null; readonly bbox?: BoundsTuple; }
+- `interface` **LibraryLabels** — { avatar?: AvatarLabels; badge?: BadgeLabels; breadcrumb?: BreadcrumbLabels; calendar?: CalendarLabels; carousel?: CarouselLabels; chart?: ChartLabels; closeButton?: CloseButtonLabels; colorPicker?: ColorPickerLabels; combobox?: ComboboxLabels; dateInput?: DateInputLabels; datePicker?: DatePickerLabels; dropzone?: DropzoneLabels; field?: FieldLabels; form?: FormLabels; fileList?: FileListLabels; headerNavigation?: HeaderNavigationLabels; input?: InputLabels; kanbanBoard?: KanbanBoardLabels; map?: MapLabels; numberInput?: NumberInputLabels; pagination?: PaginationLabels; paymentInput?: PaymentInputLabels; qrCode?: QrCodeLabels; richTextEditor?: RichTextEditorLabels; select?: SelectLabels; sidebarNavigation?: SidebarNavigationLabels; slider?: SliderLabels; tagInput?: TagInputLabels; table?: TableLabels; tag?: TagLabels; toast?: ToastLabels; tree?: TreeLabels; }
 - `function` **LineChart** — <T extends object>({ curve, dashed, dots, ...rest }: LineChartProps<T>): JSX.Element
 - `interface` **LineChartProps** — <T extends object> extends CartesianChartBaseProps<T> { curve?: ChartCurve; dashed?: boolean; dots?: boolean; }
+- `function` **linesLayer** — <Row>(spec: MapLinesLayerSpec<Row>): MapLinesLayer<Row>
 - `type` **LinkComponent** — React.ComponentType<LinkProps>
 - `interface` **LinkProps** — extends React.AnchorHTMLAttributes<HTMLAnchorElement> { href: string; }
 - `type` **LinkRel** — "noopener" | "noreferrer" | "nofollow" | "external"
+- `type` **LngLatTuple** — readonly [lng: number, lat: number]
 - `function` **luhnValid** — (raw: string): boolean
+- `type` **MapAggregate** — "sum" | "mean" | "min" | "max" | "count"
+- `type` **MapAreaFill** — "solid" | "wash" | "none"
+- `interface` **MapAreasLayerSpec** — extends MapLayerBase { readonly features: MapGeoJson; readonly tone?: MapTone | ((feature: JoinFeature) => MapTone); readonly toneLabels?: Partial<Record<MapTone, string>>; readonly fill?: MapAreaFill; readonly outline?: MapOutline; readonly name?: (feature: JoinFeature) => string; readonly renderPopup?: (feature: JoinFeature) => React.ReactNode; }
+- `interface` **MapCameraOptions** — { readonly center?: LngLatTuple; readonly zoom?: number; readonly bounds?: BoundsTuple; readonly zoomRange?: MapZoomRange; readonly fit?: MapFit; readonly intro?: MapIntro; }
+- `interface` **MapCategory** — { readonly value: string; readonly label: string; readonly tone?: MapTone; readonly color?: string; }
+- `interface` **MapChoroplethLayerSpec** — <Row> extends MapLayerBase { readonly features: MapGeoJson | MapLevels; readonly rows: readonly Row[]; readonly joinOn: { readonly feature: string; readonly row: (row: Row) => string }; readonly scale: MapScale<Row>; readonly outline?: MapOutline; readonly labelFeatures?: MapFeatureLabels; readonly renderTooltip?: (feature: JoinFeature, rows: readonly Row[]) => React.ReactNode; readonly name?: (feature: JoinFeature) => string; readonly renderPopup?: (feature: JoinFeature, rows: readonly Row[]) => React.ReactNode; readonly onUnmatched?: (keys: readonly string[]) => void; readonly frame?: (row: Row) => string; }
+- `interface` **MapClusterOptions** — { readonly radius?: number; readonly maxZoom?: number; readonly sizeBy?: "none" | "count"; readonly coincident?: "stack" | "spiderfy"; }
+- `type` **MapControl** — "zoom" | "reset" | "fitData" | "layers" | "fullscreen" | "scale"
+- `type` **MapDivergingRamp** — MapDivergingRampName | readonly string[]
+- `type` **MapDivergingRampName** — "error-success" | "error-brand" | "warning-brand"
+- `interface` **MapDrillState** — { readonly frames: readonly DrillFrame[]; readonly level: string; readonly settledDepth: number; readonly canDrillUp: boolean; readonly loading: boolean; }
+- `type` **MapEngineStatus** — "loading" | "ready" | "unsupported" | "error"
+- `type` **MapFallback** — "text" | "none" | { readonly image: string; readonly alt: string }
+- `type` **MapFeatureLabels** — "none" | "all" | "top"
+- `interface` **MapFeatureRef** — { readonly layerId: string; readonly featureId: string; }
+- `type` **MapFit** — MapFitFraming | "none"
+- `type` **MapFitFraming** — "contain" | "cover"
+- `interface` **MapFitOptions** — { readonly intro?: MapIntro; readonly fit?: MapFitFraming; }
+- `type` **MapFitTarget** — "data" | { readonly layerId: string } | { readonly bounds: BoundsTuple } | { readonly refs: readonly MapFeatureRef[] }
+- `type` **MapGeoJson** — { readonly type: "FeatureCollection"; readonly features: readonly LevelFeature[]; readonly bbox?: BoundsTuple; }
+- `interface` **MapHandle** — { getCamera(): CameraPosition; setCamera(move: CameraMove): void; fitBounds(move: FitBoundsMove): void; queryAt(point: { readonly x: number; readonly y: number }): readonly RenderedFeature[]; redraw(): void; }
+- `interface` **MapHeatmapLayerSpec** — <Row> extends MapLayerBase { readonly rows: readonly Row[]; readonly position: (row: Row) => LngLatTuple; readonly weight?: (row: Row) => number; readonly radius?: MapHeatRadius; readonly ramp?: readonly string[]; readonly frame?: (row: Row) => string; }
+- `type` **MapHeatRadius** — "tight" | "medium" | "wide"
+- `interface` **MapImageCorners** — { readonly topLeft: LngLatTuple; readonly topRight: LngLatTuple; readonly bottomRight: LngLatTuple; readonly bottomLeft: LngLatTuple; }
+- `type` **MapIntro** — "instant" | "fly"
+- `type` **MapLabels** — LabelOverrides<typeof MAP_LABELS>
+- `type` **MapLayer** — MapChoroplethLayer<any> | MapPointsLayer<any> | MapHeatmapLayer<any> | MapLinesLayer<any> | MapAreasLayer | MapRasterLayer
+- `interface` **MapLayerBase** — { readonly id: string; readonly label?: string; readonly visible?: boolean; readonly opacity?: MapOpacity; readonly interactive?: boolean; readonly legend?: MapLayerLegend; }
+- `type` **MapLayerKind** — "choropleth" | "points" | "heatmap" | "lines" | "areas" | "raster"
+- `type` **MapLayerLegend** — "auto" | "expanded" | "none"
+- `interface` **MapLayerState** — { readonly id: string; readonly label: string; readonly kind: MapLayer["kind"]; readonly visible: boolean; readonly opacity: MapOpacity; readonly renderedCount: number; }
+- `type` **MapLegendCollapse** — "none" | "open" | "closed"
+- `type` **MapLegendDisplay** — MapLegendLayout | "none" | AtLeastOne<MapLegendOptions>
+- `type` **MapLegendLayout** — "stacked" | "compact"
+- `interface` **MapLegendOptions** — { readonly layout?: MapLegendLayout; readonly collapse?: MapLegendCollapse; }
+- `interface` **MapLevel** — { readonly key: string; readonly label: string; }
+- `interface` **MapLevels** — { readonly levels: readonly [MapLevel, ...MapLevel[]]; readonly load: (level: string, parentId?: string) => Promise<MapGeoJson>; }
+- `interface` **MapLinesLayerSpec** — <Row> extends MapLayerBase { readonly rows: readonly Row[]; readonly key: (row: Row) => string; readonly path: (row: Row) => readonly LngLatTuple[]; readonly name?: (row: Row) => string; readonly tone?: MapTone | ((row: Row) => MapTone); readonly toneLabels?: Partial<Record<MapTone, string>>; readonly weight?: MapLineWeight; readonly texture?: RuleTexture; readonly arrows?: "none" | "forward"; readonly curve?: "none" | "arc"; readonly renderPopup?: (row: Row) => React.ReactNode; readonly frame?: (row: Row) => string; }
+- `type` **MapLineWeight** — "hairline" | "sm" | "md" | "lg"
+- `type` **MapMarkerShape** — "dot" | "ring" | "pin" | "teardrop" | "label" | "icon" | "avatar"
+- `type` **MapOpacity** — "full" | "strong" | "medium" | "faint"
+- `type` **MapOutline** — "none" | "hairline" | "strong"
+- `interface` **MapPointsLayerSpec** — <Row> extends MapLayerBase { readonly rows: readonly Row[]; readonly key: (row: Row) => string; readonly position: (row: Row) => LngLatTuple; readonly name?: (row: Row) => string; readonly marker?: MapMarkerShape; readonly size?: { readonly value: (row: Row) => number; readonly range?: MapSizeRange }; readonly tone?: MapTone | ((row: Row) => MapTone); readonly toneLabels?: Partial<Record<MapTone, string>>; readonly renderMarker?: (row: Row) => React.ReactNode; readonly renderPopup?: (row: Row) => React.ReactNode; readonly renderTooltip?: (row: Row) => React.ReactNode; readonly frame?: (row: Row) => string; readonly cluster?: false | AtLeastOne<MapClusterOptions>; readonly mode?: MapPointsMode; }
+- `type` **MapPointsMode** — "auto" | "dom" | "gl"
+- `interface` **MapQuantitativeValue** — <Row> { readonly value: (row: Row) => number; readonly aggregate?: MapAggregate; readonly rate?: { readonly per?: 1 | 100 | 1000 | 100_000; readonly denominator: (row: Row) => number; }; readonly formatValue?: (value: number) => string; }
+- `type` **MapRamp** — MapTone | readonly string[]
+- `interface` **MapRasterLayerSpec** — extends MapLayerBase { readonly source: MapRasterSource; readonly attribution?: string; }
+- `type` **MapRasterSource** — { readonly kind: "tilejson"; readonly url: string } | { readonly kind: "tiles"; readonly tiles: readonly string[]; readonly minzoom?: number; readonly maxzoom?: number } | { readonly kind: "image"; readonly url: string; readonly corners: MapImageCorners }
+- `type` **MapScale** — <Row> ({ readonly kind: "sequential"; readonly ramp?: MapRamp; readonly bins?: BinStrategy } & MapQuantitativeValue<Row>) | ({ readonly kind: "diverging"; readonly ramp?: MapDivergingRamp; readonly center?: number; readonly bins?: BinStrategy } & MapQuantitativeValue<Row>) | ({ readonly kind: "steps"; readonly edges: readonly number[]; readonly ramp?: MapRamp } & MapQuantitativeValue<Row>) | { readonly kind: "categorical"; readonly value: (row: Row) => string; readonly categories: readonly MapCategory[] }
+- `interface` **MapSelectionOptions** — { readonly mode?: "single" | "multiple"; readonly selected?: readonly MapFeatureRef[]; readonly emphasis?: "outline" | "isolate"; }
+- `type` **MapSizeRange** — "sm" | "md" | "lg"
+- `type` **MapStyleMode** — "light" | "dark"
+- `type` **MapStylePart** — "background" | "water" | "waterway" | "greenspace" | "building" | "buildingEdge" | "land" | "roadMajor" | "roadMinor" | "roadPath" | "boundaryCountry" | "boundaryRegion" | "labelCountry" | "labelRegion" | "labelPlace" | "labelPlaceMinor" | "labelRoad" | "labelWater" | "labelHalo" | "dataStroke" | "dataHoverStroke" | "dataSelectedStroke" | "dataNoDataStroke" | "lineCasing" | "pointCasing" | "clusterEdge" | "clusterText"
+- `type` **MapTextAlternative** — "sr-only" | "visible" | "responsive" | "none"
+- `type` **MapTileSource** — MapSourceBase & ( | { readonly kind: "tilejson"; readonly url: string } | { readonly kind: "tiles"; readonly tiles: readonly string[]; readonly minzoom?: number; readonly maxzoom?: number } | { readonly kind: "geojson"; readonly land: MapGeoJson; readonly water?: MapGeoJson; readonly rivers?: MapGeoJson; readonly boundaries?: MapGeoJson; readonly borders?: MapGeoJson; readonly places?: MapGeoJson; readonly graticule?: "none" | "coarse" | "fine"; readonly ground?: "water" | "page"; readonly outline?: MapOutline; } )
+- `interface` **MapTimeFrame** — { readonly key: string; readonly label: string; }
+- `interface` **MapTimeOptions** — { readonly frames: readonly MapTimeFrame[]; readonly defaultFrame?: string; readonly playback?: false | AtLeastOne<{ readonly fps?: number; readonly loop?: boolean }>; }
+- `interface` **MapTimeState** — { readonly frame: string; readonly frames: readonly MapTimeFrame[]; readonly playing: boolean; }
+- `type` **MapTone** — "neutral" | "brand" | "success" | "warning" | "error" | "info"
+- `interface` **MapViewInternal** — { readonly projections: readonly MapLayerProjection[]; readonly layerSpecs: readonly MapLayer[]; readonly selectionMode: "single" | "multiple" | false; readonly emphasis: "outline" | "isolate"; readonly cameraOptions: MapCameraOptions; readonly playbackEnabled: boolean; attach(bridge: MapViewBridge | undefined): void; setStatus(status: MapEngineStatus): void; setKindLabels(labels: MapKindLabels): void; reportCamera(camera: CameraPosition, bbox: BoundsTuple, settled: boolean): void; readonly drillData: ReadonlyMap<string, MapGeoJson | undefined>; dataBounds(): BoundsTuple | undefined; }
+- `interface` **MapZoomRange** — { readonly min?: number; readonly max?: number; }
 - `interface` **MentionItem** — { id: string; label: string; hint?: string; leading?: React.ReactNode; }
 - `type` **MentionSource** — (query: string) => Promise<readonly MentionItem[]>
 - `const` **MIN_STOPS** — 2
@@ -359,6 +437,7 @@
 - `type` **OverflowMode** — "truncate" | "wrap" | "visible"
 - `const` **OVERLAY_BACKDROPS** — readonly OverlayBackdrop[]
 - `type` **OverlayBackdrop** — "scrim" | "blur"
+- `interface` **PaddingBox** — { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number; }
 - `function` **pageWindow** — (page: number, pageCount: number, siblingCount?: number): PageEntry[]
 - `function` **Pagination** — ({ page, pageCount, onPageChange, pageSize, pageSizeOptions, onPageSizeChange, totalItems, variant, align, color, goto, siblingCount, disabled, labels, className, }: PaginationProps): React.JSX.Element
 - `type` **PaginationAlign** — "start" | "center" | "end" | "between"
@@ -379,6 +458,7 @@
 - `function` **PieChart** — ({ data, donut, size, palette, legend, formatValue, tooltip, tooltipTone, emptyMessage, labels, className, "aria-label": ariaLabel, }: PieChartProps): JSX.Element
 - `interface` **PieChartProps** — { data: readonly ChartDatum[]; donut?: PieDonut; size?: ChartSize; palette?: ChartPalette; legend?: ChartLegendPlacement; formatValue?: (value: number) => string; tooltip?: boolean; tooltipTone?: TooltipTone; emptyMessage?: string; labels?: ChartLabels; "aria-label"?: string; className?: string; }
 - `type` **PieDonut** — false | "thin" | "regular" | "thick"
+- `function` **pointsLayer** — <Row>(spec: MapPointsLayerSpec<Row>): MapPointsLayer<Row>
 - `function` **Popover** — (props: PopoverProps): React.JSX.Element
 - `type` **PopoverAlign** — "start" | "center" | "end"
 - `type` **PopoverAnchor** — NonNullable<React.ComponentProps<typeof BasePopover.Positioner>["anchor"]>
@@ -419,7 +499,9 @@
 - `interface` **RadioGroupProps** — <V extends string = string> extends Omit< React.ComponentPropsWithoutRef<"div">, "defaultValue" | "onChange" | "dir" | "color" | "children" > { value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V, event: Event) => void; size?: RadioGroupSize; orientation?: RadioGroupOrientation; name?: string; disabled?: boolean; required?: boolean; label?: React.ReactNode; hideRequiredIndicator?: boolean; tooltip?: string; tooltipDescription?: string; hint?: React.ReactNode; invalid?: boolean; error?: string; bordered?: boolean; fullWidth?: boolean; options?: OptionList<RadioOption<V>>; className?: string; }
 - `type` **RadioGroupSize** — "md" | "lg"
 - `interface` **RadioOption** — <V extends string = string> extends Option<V> { label: string; hint?: string; className?: string; }
+- `function` **rasterLayer** — (spec: MapRasterLayerSpec): MapRasterLayer
 - `function` **reduceUpload** — (rows: readonly UploadFile[], id: string, event: UploadEvent): UploadFile[]
+- `interface` **RenderedFeature** — { readonly id: string | undefined; readonly properties: Readonly<Record<string, unknown>>; readonly layerId: string; readonly sourceId: string; }
 - `type` **ResolvedTheme** — "light" | "dark"
 - `function` **resolvePreset** — (preset: DatePreset): DateRangeValue
 - `function` **resolveStepStatus** — <V extends string>(args: { value: V; current: V; completed: ReadonlySet<V>; errors: ReadonlyMap<V, string>; override?: StepStatusOverride; }): StepStatus
@@ -622,6 +704,10 @@
 - `function` **useKanban** — <Item, const Col extends string = string, const Lane extends string = string>(options: UseKanbanOptions<Item, Col, Lane>): UseKanbanResult<Item, Col, Lane>
 - `interface` **UseKanbanOptions** — <Item, Col extends string = string, Lane extends string = string> { items: readonly Item[]; columns: readonly KanbanColumn<Col>[]; getItemId: (item: Item) => string; getColumnId: (item: Item) => NoInfer<Col>; getItemLabel: (item: Item) => string; card: (item: Item) => React.ReactNode; onMove: (move: KanbanMove<Col, Lane>) => void; canMove?: (move: KanbanMove<Col, Lane>) => boolean; disabledItems?: (item: Item) => boolean; lanes?: KanbanLanesOptions<Item, Lane>; columnReorder?: false | KanbanColumnReorder<Col>; paging?: false | KanbanLoadMore<Col, Lane>; collapsedColumns?: ReadonlySet<NoInfer<Col>> | readonly NoInfer<Col>[]; defaultCollapsedColumns?: readonly NoInfer<Col>[]; onCollapsedColumnsChange?: (ids: ReadonlySet<Col>) => void; collapsedLanes?: ReadonlySet<NoInfer<Lane>> | readonly NoInfer<Lane>[]; defaultCollapsedLanes?: readonly NoInfer<Lane>[]; onCollapsedLanesChange?: (ids: ReadonlySet<Lane>) => void; }
 - `interface` **UseKanbanResult** — <Item, Col extends string = string, Lane extends string = string> { layout: readonly KanbanLaneView<Item, Col, Lane>[]; count: (cell: KanbanCell<Col, Lane>) => number; columnCount: (column: Col) => number; hasMore: (cell: KanbanCell<Col, Lane>) => boolean; loadMore: (cell: KanbanCell<Col, Lane>) => void; pending: ReadonlySet<string>; failed: ReadonlySet<string>; retryLoad: (cell: KanbanCell<Col, Lane>) => void; paged: boolean; pagingRootMargin: number | undefined; collapsedColumns: ReadonlySet<Col>; toggleColumn: (id: Col) => void; collapsedLanes: ReadonlySet<Lane>; toggleLane: (id: Lane) => void; canMove: (move: KanbanMove<Col, Lane>) => boolean; move: (move: KanbanMove<Col, Lane>) => void; reorderColumns: boolean; canMoveColumn: (move: KanbanColumnMove<Col>) => boolean; moveColumn: (move: KanbanColumnMove<Col>) => void; draft: KanbanDraft<Col, Lane> | null; setDraft: (draft: KanbanDraft<Col, Lane> | null) => void; grabbed: string | null; setGrabbed: (id: string | null) => void; cellKey: (cell: KanbanCell<Col, Lane>) => string; columns: readonly KanbanColumn<Col>[]; lanes: readonly KanbanLane<Lane>[] | null; card: (item: Item) => React.ReactNode; getItemId: (item: Item) => string; getItemLabel: (item: Item) => string; isDisabled: (item: Item) => boolean; isColumnDisabled: (column: Col) => boolean; hasLanes: boolean; }
+- `function` **useMapView** — (options: UseMapViewOptions): UseMapViewResult & <Row>(options: UseMapViewBaseOptions & { readonly choropleth: MapChoroplethLayerSpec<Row>; }): UseMapViewResult & <Row>(options: UseMapViewBaseOptions & { readonly points: MapPointsLayerSpec<Row>; }): UseMapViewResult & <Row>(options: UseMapViewBaseOptions & { readonly heatmap: MapHeatmapLayerSpec<Row>; }): UseMapViewResult & <Row>(options: UseMapViewBaseOptions & { readonly lines: MapLinesLayerSpec<Row>; }): UseMapViewResult & (options: UseMapViewBaseOptions & { readonly areas: MapAreasLayerSpec; }): UseMapViewResult & (options: UseMapViewBaseOptions & { readonly raster: MapRasterLayerSpec; }): UseMapViewResult
+- `interface` **UseMapViewBaseOptions** — { readonly camera?: AtLeastOne<MapCameraOptions>; readonly selection?: false | AtLeastOne<MapSelectionOptions>; readonly time?: false | AtLeastOne<MapTimeOptions>; readonly onDrill?: (frames: readonly DrillFrame[]) => void; readonly onSelect?: (refs: readonly MapFeatureRef[]) => void; readonly onCameraSettle?: (camera: CameraPosition, bbox: BoundsTuple) => void; readonly onLayerToggle?: (layerId: string, visible: boolean) => void; }
+- `interface` **UseMapViewOptions** — extends UseMapViewBaseOptions { readonly layers: readonly [MapLayer, ...MapLayer[]]; }
+- `interface` **UseMapViewResult** — { readonly layers: readonly MapLayerState[]; readonly camera: CameraPosition; readonly bbox: BoundsTuple; readonly selected: readonly MapFeatureRef[]; readonly drill: MapDrillState; readonly time?: MapTimeState; readonly status: MapEngineStatus; setLayerVisible(layerId: string, visible: boolean): void; setLayerOpacity(layerId: string, opacity: MapOpacity): void; select(refs: readonly MapFeatureRef[]): void; clearSelection(): void; drillInto(ref: MapFeatureRef): void; drillUp(to?: number): void; setFrame(key: string): void; setPlaying(playing: boolean): void; setCamera(move: CameraMove): void; fitTo(target: MapFitTarget, options?: MapFitOptions): void; resetView(): void; readonly internal: MapViewInternal; }
 - `function` **useSidebar** — (): SidebarContextValue
 - `function` **useSteps** — <const V extends string>(options: UseStepsOptions<V>): UseStepsResult<V>
 - `interface` **UseStepsOptions** — <V extends string = string> { items: readonly StepItem<V>[]; value?: NoInfer<V>; defaultValue?: NoInfer<V>; onValueChange?: (value: V) => void; defaultCompleted?: readonly NoInfer<V>[]; completed?: ReadonlySet<NoInfer<V>> | readonly NoInfer<V>[]; onCompletedChange?: (completed: ReadonlySet<V>) => void; }
@@ -1418,6 +1504,95 @@
 - `interface` **CarouselSlidesOptions** — { perView?: number; step?: number; peek?: boolean; gap?: CarouselGap; }
 - `type` **CarouselThumbnails** — false | AtLeastOne<CarouselThumbnailsOptions>
 - `interface` **CarouselThumbnailsOptions** — { perView?: number; aspect?: Exclude<CarouselAspect, "auto">; }
+
+## `jenosize-ui/data-map`  —  86 exports
+
+- `function` **areasLayer** — (spec: MapAreasLayerSpec): MapAreasLayer
+- `type` **BinStrategy** — "quantile" | "equal" | readonly number[]
+- `type` **BoundsTuple** — readonly [west: number, south: number, east: number, north: number]
+- `interface` **CameraMove** — extends CameraTarget { readonly transition?: CameraTransition; readonly duration?: number; readonly padding?: PaddingBox; }
+- `interface` **CameraPosition** — { readonly center: LngLatTuple; readonly zoom: number; readonly bearing: number; readonly pitch: number; }
+- `function` **choroplethLayer** — <Row>(spec: MapChoroplethLayerSpec<Row>): MapChoroplethLayer<Row>
+- `function` **DataMap** — ({ source, view, legend, controls, transport, textAlternative, fallback, gestures, attribution, labels: labelOverrides, onReady, className, ...rest }: DataMapProps): JSX.Element
+- `interface` **DataMapProps** — extends Omit<React.ComponentPropsWithoutRef<"div">, "onSelect"> { source?: MapTileSource; view: UseMapViewResult; legend?: MapLegendDisplay; controls?: readonly MapControl[]; transport?: "bar" | "none"; textAlternative?: MapTextAlternative; fallback?: MapFallback; gestures?: "cooperative" | "direct"; attribution?: string; labels?: MapLabels; onReady?: (handle: MapHandle) => void; }
+- `const` **DEFAULT_MAP_SOURCE** — MapTileSource
+- `interface` **DrillFrame** — { readonly level: string; readonly parentId?: string; readonly parentLabel?: string; readonly parentBounds?: BoundsTuple; }
+- `interface` **FitBoundsMove** — { readonly bounds: BoundsTuple; readonly fit?: MapFitFraming; readonly padding?: PaddingBox; readonly duration?: number; readonly maxZoom?: number; readonly intro?: MapIntro; }
+- `function` **heatmapLayer** — <Row>(spec: MapHeatmapLayerSpec<Row>): MapHeatmapLayer<Row>
+- `interface` **JoinFeature** — { readonly id?: string | number; readonly properties?: Readonly<Record<string, unknown>> | null; }
+- `interface` **LevelData** — { readonly type: "FeatureCollection"; readonly features: readonly LevelFeature[]; readonly bbox?: BoundsTuple; }
+- `interface` **LevelFeature** — { readonly type?: "Feature"; readonly id?: string | number; readonly geometry?: unknown; readonly properties?: Readonly<Record<string, unknown>> | null; readonly bbox?: BoundsTuple; }
+- `function` **linesLayer** — <Row>(spec: MapLinesLayerSpec<Row>): MapLinesLayer<Row>
+- `type` **LngLatTuple** — readonly [lng: number, lat: number]
+- `type` **MapAggregate** — "sum" | "mean" | "min" | "max" | "count"
+- `type` **MapAreaFill** — "solid" | "wash" | "none"
+- `interface` **MapAreasLayerSpec** — extends MapLayerBase { readonly features: MapGeoJson; readonly tone?: MapTone | ((feature: JoinFeature) => MapTone); readonly toneLabels?: Partial<Record<MapTone, string>>; readonly fill?: MapAreaFill; readonly outline?: MapOutline; readonly name?: (feature: JoinFeature) => string; readonly renderPopup?: (feature: JoinFeature) => React.ReactNode; }
+- `interface` **MapCameraOptions** — { readonly center?: LngLatTuple; readonly zoom?: number; readonly bounds?: BoundsTuple; readonly zoomRange?: MapZoomRange; readonly fit?: MapFit; readonly intro?: MapIntro; }
+- `interface` **MapCategory** — { readonly value: string; readonly label: string; readonly tone?: MapTone; readonly color?: string; }
+- `interface` **MapChoroplethLayerSpec** — <Row> extends MapLayerBase { readonly features: MapGeoJson | MapLevels; readonly rows: readonly Row[]; readonly joinOn: { readonly feature: string; readonly row: (row: Row) => string }; readonly scale: MapScale<Row>; readonly outline?: MapOutline; readonly labelFeatures?: MapFeatureLabels; readonly renderTooltip?: (feature: JoinFeature, rows: readonly Row[]) => React.ReactNode; readonly name?: (feature: JoinFeature) => string; readonly renderPopup?: (feature: JoinFeature, rows: readonly Row[]) => React.ReactNode; readonly onUnmatched?: (keys: readonly string[]) => void; readonly frame?: (row: Row) => string; }
+- `interface` **MapClusterOptions** — { readonly radius?: number; readonly maxZoom?: number; readonly sizeBy?: "none" | "count"; readonly coincident?: "stack" | "spiderfy"; }
+- `type` **MapControl** — "zoom" | "reset" | "fitData" | "layers" | "fullscreen" | "scale"
+- `type` **MapDivergingRamp** — MapDivergingRampName | readonly string[]
+- `type` **MapDivergingRampName** — "error-success" | "error-brand" | "warning-brand"
+- `interface` **MapDrillState** — { readonly frames: readonly DrillFrame[]; readonly level: string; readonly settledDepth: number; readonly canDrillUp: boolean; readonly loading: boolean; }
+- `type` **MapEngineStatus** — "loading" | "ready" | "unsupported" | "error"
+- `type` **MapFallback** — "text" | "none" | { readonly image: string; readonly alt: string }
+- `type` **MapFeatureLabels** — "none" | "all" | "top"
+- `interface` **MapFeatureRef** — { readonly layerId: string; readonly featureId: string; }
+- `type` **MapFit** — MapFitFraming | "none"
+- `type` **MapFitFraming** — "contain" | "cover"
+- `interface` **MapFitOptions** — { readonly intro?: MapIntro; readonly fit?: MapFitFraming; }
+- `type` **MapFitTarget** — "data" | { readonly layerId: string } | { readonly bounds: BoundsTuple } | { readonly refs: readonly MapFeatureRef[] }
+- `type` **MapGeoJson** — { readonly type: "FeatureCollection"; readonly features: readonly LevelFeature[]; readonly bbox?: BoundsTuple; }
+- `interface` **MapHandle** — { getCamera(): CameraPosition; setCamera(move: CameraMove): void; fitBounds(move: FitBoundsMove): void; queryAt(point: { readonly x: number; readonly y: number }): readonly RenderedFeature[]; redraw(): void; }
+- `interface` **MapHeatmapLayerSpec** — <Row> extends MapLayerBase { readonly rows: readonly Row[]; readonly position: (row: Row) => LngLatTuple; readonly weight?: (row: Row) => number; readonly radius?: MapHeatRadius; readonly ramp?: readonly string[]; readonly frame?: (row: Row) => string; }
+- `type` **MapHeatRadius** — "tight" | "medium" | "wide"
+- `interface` **MapImageCorners** — { readonly topLeft: LngLatTuple; readonly topRight: LngLatTuple; readonly bottomRight: LngLatTuple; readonly bottomLeft: LngLatTuple; }
+- `type` **MapIntro** — "instant" | "fly"
+- `type` **MapLabels** — LabelOverrides<typeof MAP_LABELS>
+- `type` **MapLayer** — MapChoroplethLayer<any> | MapPointsLayer<any> | MapHeatmapLayer<any> | MapLinesLayer<any> | MapAreasLayer | MapRasterLayer
+- `interface` **MapLayerBase** — { readonly id: string; readonly label?: string; readonly visible?: boolean; readonly opacity?: MapOpacity; readonly interactive?: boolean; readonly legend?: MapLayerLegend; }
+- `type` **MapLayerKind** — "choropleth" | "points" | "heatmap" | "lines" | "areas" | "raster"
+- `type` **MapLayerLegend** — "auto" | "expanded" | "none"
+- `interface` **MapLayerState** — { readonly id: string; readonly label: string; readonly kind: MapLayer["kind"]; readonly visible: boolean; readonly opacity: MapOpacity; readonly renderedCount: number; }
+- `type` **MapLegendCollapse** — "none" | "open" | "closed"
+- `type` **MapLegendDisplay** — MapLegendLayout | "none" | AtLeastOne<MapLegendOptions>
+- `type` **MapLegendLayout** — "stacked" | "compact"
+- `interface` **MapLegendOptions** — { readonly layout?: MapLegendLayout; readonly collapse?: MapLegendCollapse; }
+- `interface` **MapLevel** — { readonly key: string; readonly label: string; }
+- `interface` **MapLevels** — { readonly levels: readonly [MapLevel, ...MapLevel[]]; readonly load: (level: string, parentId?: string) => Promise<MapGeoJson>; }
+- `interface` **MapLinesLayerSpec** — <Row> extends MapLayerBase { readonly rows: readonly Row[]; readonly key: (row: Row) => string; readonly path: (row: Row) => readonly LngLatTuple[]; readonly name?: (row: Row) => string; readonly tone?: MapTone | ((row: Row) => MapTone); readonly toneLabels?: Partial<Record<MapTone, string>>; readonly weight?: MapLineWeight; readonly texture?: RuleTexture; readonly arrows?: "none" | "forward"; readonly curve?: "none" | "arc"; readonly renderPopup?: (row: Row) => React.ReactNode; readonly frame?: (row: Row) => string; }
+- `type` **MapLineWeight** — "hairline" | "sm" | "md" | "lg"
+- `type` **MapMarkerShape** — "dot" | "ring" | "pin" | "teardrop" | "label" | "icon" | "avatar"
+- `type` **MapOpacity** — "full" | "strong" | "medium" | "faint"
+- `type` **MapOutline** — "none" | "hairline" | "strong"
+- `interface` **MapPointsLayerSpec** — <Row> extends MapLayerBase { readonly rows: readonly Row[]; readonly key: (row: Row) => string; readonly position: (row: Row) => LngLatTuple; readonly name?: (row: Row) => string; readonly marker?: MapMarkerShape; readonly size?: { readonly value: (row: Row) => number; readonly range?: MapSizeRange }; readonly tone?: MapTone | ((row: Row) => MapTone); readonly toneLabels?: Partial<Record<MapTone, string>>; readonly renderMarker?: (row: Row) => React.ReactNode; readonly renderPopup?: (row: Row) => React.ReactNode; readonly renderTooltip?: (row: Row) => React.ReactNode; readonly frame?: (row: Row) => string; readonly cluster?: false | AtLeastOne<MapClusterOptions>; readonly mode?: MapPointsMode; }
+- `type` **MapPointsMode** — "auto" | "dom" | "gl"
+- `interface` **MapQuantitativeValue** — <Row> { readonly value: (row: Row) => number; readonly aggregate?: MapAggregate; readonly rate?: { readonly per?: 1 | 100 | 1000 | 100_000; readonly denominator: (row: Row) => number; }; readonly formatValue?: (value: number) => string; }
+- `type` **MapRamp** — MapTone | readonly string[]
+- `interface` **MapRasterLayerSpec** — extends MapLayerBase { readonly source: MapRasterSource; readonly attribution?: string; }
+- `type` **MapRasterSource** — { readonly kind: "tilejson"; readonly url: string } | { readonly kind: "tiles"; readonly tiles: readonly string[]; readonly minzoom?: number; readonly maxzoom?: number } | { readonly kind: "image"; readonly url: string; readonly corners: MapImageCorners }
+- `type` **MapScale** — <Row> ({ readonly kind: "sequential"; readonly ramp?: MapRamp; readonly bins?: BinStrategy } & MapQuantitativeValue<Row>) | ({ readonly kind: "diverging"; readonly ramp?: MapDivergingRamp; readonly center?: number; readonly bins?: BinStrategy } & MapQuantitativeValue<Row>) | ({ readonly kind: "steps"; readonly edges: readonly number[]; readonly ramp?: MapRamp } & MapQuantitativeValue<Row>) | { readonly kind: "categorical"; readonly value: (row: Row) => string; readonly categories: readonly MapCategory[] }
+- `interface` **MapSelectionOptions** — { readonly mode?: "single" | "multiple"; readonly selected?: readonly MapFeatureRef[]; readonly emphasis?: "outline" | "isolate"; }
+- `type` **MapSizeRange** — "sm" | "md" | "lg"
+- `type` **MapStyleMode** — "light" | "dark"
+- `type` **MapStylePart** — "background" | "water" | "waterway" | "greenspace" | "building" | "buildingEdge" | "land" | "roadMajor" | "roadMinor" | "roadPath" | "boundaryCountry" | "boundaryRegion" | "labelCountry" | "labelRegion" | "labelPlace" | "labelPlaceMinor" | "labelRoad" | "labelWater" | "labelHalo" | "dataStroke" | "dataHoverStroke" | "dataSelectedStroke" | "dataNoDataStroke" | "lineCasing" | "pointCasing" | "clusterEdge" | "clusterText"
+- `type` **MapTextAlternative** — "sr-only" | "visible" | "responsive" | "none"
+- `type` **MapTileSource** — MapSourceBase & ( | { readonly kind: "tilejson"; readonly url: string } | { readonly kind: "tiles"; readonly tiles: readonly string[]; readonly minzoom?: number; readonly maxzoom?: number } | { readonly kind: "geojson"; readonly land: MapGeoJson; readonly water?: MapGeoJson; readonly rivers?: MapGeoJson; readonly boundaries?: MapGeoJson; readonly borders?: MapGeoJson; readonly places?: MapGeoJson; readonly graticule?: "none" | "coarse" | "fine"; readonly ground?: "water" | "page"; readonly outline?: MapOutline; } )
+- `interface` **MapTimeFrame** — { readonly key: string; readonly label: string; }
+- `interface` **MapTimeOptions** — { readonly frames: readonly MapTimeFrame[]; readonly defaultFrame?: string; readonly playback?: false | AtLeastOne<{ readonly fps?: number; readonly loop?: boolean }>; }
+- `interface` **MapTimeState** — { readonly frame: string; readonly frames: readonly MapTimeFrame[]; readonly playing: boolean; }
+- `type` **MapTone** — "neutral" | "brand" | "success" | "warning" | "error" | "info"
+- `interface` **MapViewInternal** — { readonly projections: readonly MapLayerProjection[]; readonly layerSpecs: readonly MapLayer[]; readonly selectionMode: "single" | "multiple" | false; readonly emphasis: "outline" | "isolate"; readonly cameraOptions: MapCameraOptions; readonly playbackEnabled: boolean; attach(bridge: MapViewBridge | undefined): void; setStatus(status: MapEngineStatus): void; setKindLabels(labels: MapKindLabels): void; reportCamera(camera: CameraPosition, bbox: BoundsTuple, settled: boolean): void; readonly drillData: ReadonlyMap<string, MapGeoJson | undefined>; dataBounds(): BoundsTuple | undefined; }
+- `interface` **MapZoomRange** — { readonly min?: number; readonly max?: number; }
+- `interface` **PaddingBox** — { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number; }
+- `function` **pointsLayer** — <Row>(spec: MapPointsLayerSpec<Row>): MapPointsLayer<Row>
+- `function` **rasterLayer** — (spec: MapRasterLayerSpec): MapRasterLayer
+- `interface` **RenderedFeature** — { readonly id: string | undefined; readonly properties: Readonly<Record<string, unknown>>; readonly layerId: string; readonly sourceId: string; }
+- `function` **useMapView** — (options: UseMapViewOptions): UseMapViewResult & <Row>(options: UseMapViewBaseOptions & { readonly choropleth: MapChoroplethLayerSpec<Row>; }): UseMapViewResult & <Row>(options: UseMapViewBaseOptions & { readonly points: MapPointsLayerSpec<Row>; }): UseMapViewResult & <Row>(options: UseMapViewBaseOptions & { readonly heatmap: MapHeatmapLayerSpec<Row>; }): UseMapViewResult & <Row>(options: UseMapViewBaseOptions & { readonly lines: MapLinesLayerSpec<Row>; }): UseMapViewResult & (options: UseMapViewBaseOptions & { readonly areas: MapAreasLayerSpec; }): UseMapViewResult & (options: UseMapViewBaseOptions & { readonly raster: MapRasterLayerSpec; }): UseMapViewResult
+- `interface` **UseMapViewBaseOptions** — { readonly camera?: AtLeastOne<MapCameraOptions>; readonly selection?: false | AtLeastOne<MapSelectionOptions>; readonly time?: false | AtLeastOne<MapTimeOptions>; readonly onDrill?: (frames: readonly DrillFrame[]) => void; readonly onSelect?: (refs: readonly MapFeatureRef[]) => void; readonly onCameraSettle?: (camera: CameraPosition, bbox: BoundsTuple) => void; readonly onLayerToggle?: (layerId: string, visible: boolean) => void; }
+- `interface` **UseMapViewOptions** — extends UseMapViewBaseOptions { readonly layers: readonly [MapLayer, ...MapLayer[]]; }
+- `interface` **UseMapViewResult** — { readonly layers: readonly MapLayerState[]; readonly camera: CameraPosition; readonly bbox: BoundsTuple; readonly selected: readonly MapFeatureRef[]; readonly drill: MapDrillState; readonly time?: MapTimeState; readonly status: MapEngineStatus; setLayerVisible(layerId: string, visible: boolean): void; setLayerOpacity(layerId: string, opacity: MapOpacity): void; select(refs: readonly MapFeatureRef[]): void; clearSelection(): void; drillInto(ref: MapFeatureRef): void; drillUp(to?: number): void; setFrame(key: string): void; setPlaying(playing: boolean): void; setCamera(move: CameraMove): void; fitTo(target: MapFitTarget, options?: MapFitOptions): void; resetView(): void; readonly internal: MapViewInternal; }
 
 ## `jenosize-ui/illustration`  —  5 exports
 

@@ -24,7 +24,7 @@ npm i -D tailwindcss @tailwindcss/postcss     # or @tailwindcss/vite
 
 Nothing else. The engines behind the bigger components (`react-hook-form`,
 `@tanstack/react-table`, `date-fns`, `react-day-picker`, `lucide-react`, `embla-carousel`,
-ProseMirror) are real dependencies and install with the library — there is no
+`maplibre-gl`, ProseMirror) are real dependencies and install with the library — there is no
 optional peer to remember.
 
 ## Setup
@@ -76,8 +76,8 @@ resolves nothing.
 
 ## Imports
 
-70 subpaths beside the barrel. Every component has its own, so a one-component import does not pull
-the charts or the rich-text editor into your bundle.
+71 subpaths beside the barrel. Every component has its own, so a one-component import does not pull
+the charts, the rich-text editor, or the map engine into your bundle.
 
 ```ts
 import { Button, Input, Table } from "jenosize-ui"; // the barrel
@@ -175,10 +175,10 @@ Context7 indexes this repo from `context7.json`, so an agent with the Context7 M
 for `jenosize-ui` by name and get the specs under `docs/` plus the house rules. The three routes
 above need no MCP server at all.
 
-## Components (57)
+## Components (58)
 
 `AreaChart` · `Avatar` · `Badge` · `BarChart` · `Breadcrumb` · `Button` · `Calendar` · `Callout` ·
-`Card` · `Carousel` · `Checkbox` · `ColorInput` · `ColorPicker` · `Combobox` · `DateCalendar` · `DateInput` · `DatePicker` · `Dialog` · `Drawer` ·
+`Card` · `Carousel` · `Checkbox` · `ColorInput` · `ColorPicker` · `Combobox` · `DataMap` · `DateCalendar` · `DateInput` · `DatePicker` · `Dialog` · `Drawer` ·
 `DropdownMenu` · `Dropzone` · `FileList` · `FileTrigger` · `HeaderNavigation` · `Illustration` · `Indicator` ·
 `InlineBanner` · `Input` ·
 `KanbanBoard` · `LineChart` · `NumberInput` · `Pagination` · `PaymentInput` · `PieChart` ·
