@@ -18,7 +18,7 @@
 
 import * as React from "react";
 
-import { devWarn, warnPositiveInt } from "../../lib/dev-warn";
+import { devWarn, warnPositiveInt, warnRange } from "../../lib/dev-warn";
 
 import { toUploadFile, type UploadFile } from "./shared";
 
@@ -74,8 +74,14 @@ export function reduceUpload(rows: readonly UploadFile[], id: string, event: Upl
 function applyEvent(row: UploadFile, event: UploadEvent): UploadFile {
   switch (event.type) {
     case "progress": {
-      // Clamp rather than trust: a transport computing `loaded / total` on a body it also gzips can
-      // report 103. The bar is a `<Progress>` and would render past its own track.
+      /* Clamp rather than trust: a transport computing `loaded / total` on a body it also gzips can
+       * report 103. The bar is a `<Progress>` and would render past its own track.
+       *
+       * And WARN as well as clamp, which is the half this was missing. AGENTS §4 is explicit that a
+       * clamp HIDES the mistake where a warning reports it — the clamp keeps the UI correct, and
+       * without the warning the caller never learns their transport is reporting 103. `percent` is an
+       * open `number` on the public surface, so it owes the tripwire by the same rule. */
+      warnRange("Dropzone", "onUploadProgress percent", event.percent, 0, 100);
       const percent = Math.max(0, Math.min(100, Math.round(event.percent)));
       if (row.progress === percent && row.status === "uploading") return row;
       // Status is deliberately NOT set here. A late progress event arriving after a `failed` must
