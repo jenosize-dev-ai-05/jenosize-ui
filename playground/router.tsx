@@ -2,6 +2,8 @@ import * as React from "react";
 
 import { cn } from "../src";
 
+import { stripBase, withBase } from "./base";
+
 /**
  * Tiny **path** router — `/components/avatar`, with the in-page anchor as an ordinary
  * `#story-slug` fragment.
@@ -68,9 +70,9 @@ export function repairEncodedFragment(): void {
   history.replaceState(null, "", `${path}${location.search}${fragment === "" ? "" : `#${fragment}`}`);
 }
 
-/** The current path, normalised — no trailing slash, `/` for the root. */
+/** The current path, normalised — no trailing slash, `/` for the root, deploy base removed. */
 function readPath(): string {
-  const raw = location.pathname.replace(/\/+$/, "");
+  const raw = stripBase(location.pathname).replace(/\/+$/, "");
   return raw === "" ? "/" : raw;
 }
 
@@ -119,7 +121,7 @@ export function useAnchor(): string | null {
  * of a 40,000px page lands you at the foot of the next one.
  */
 export function navigate(to: string): void {
-  history.pushState(null, "", to);
+  history.pushState(null, "", withBase(to));
   globalThis.dispatchEvent(new Event(NAVIGATED));
   if (!to.includes("#")) globalThis.scrollTo({ top: 0, behavior: "auto" });
 }
@@ -144,7 +146,7 @@ export const RouterLink = React.forwardRef<HTMLAnchorElement, React.ComponentPro
   return (
     <a
       ref={ref}
-      href={href}
+      href={href === undefined || /^([a-z]+:|\/\/|#)/i.test(href) ? href : withBase(href)}
       {...rest}
       onClick={(event) => {
         onClick?.(event);
@@ -174,7 +176,7 @@ export function Link({ to, className, activeClassName, onNavigate, children }: L
   const active = current === to;
   return (
     <a
-      href={to}
+      href={withBase(to)}
       aria-current={active ? "page" : undefined}
       onClick={(event) => {
         // See the header — the browser keeps ⌘/Ctrl/Shift/Alt-click and middle-click.

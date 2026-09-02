@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Card } from "../../src";
+import { Link } from "../router";
 
 import { ExampleBlock } from "./ExampleBlock";
 
@@ -47,9 +48,9 @@ export function LabelsBlock({ note, code }: LabelsBlockProps) {
         <p className="mt-2 text-xs text-quaternary">
           Nothing to preview — an override changes an accessible name or one word, not a layout. The full key space is in{" "}
           <code className="rounded bg-tertiary px-1">docs/i18n-policy.md</code>; the cascade is demoed live on the{" "}
-          <a href="/components/provider" className="underline decoration-dotted underline-offset-2 hover:text-tertiary">
+          <Link to="/components/provider" className="underline decoration-dotted underline-offset-2 hover:text-tertiary">
             Provider
-          </a>{" "}
+          </Link>{" "}
           page. Flip to Code.
         </p>
       </Card>

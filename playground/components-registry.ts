@@ -58,6 +58,7 @@ const ColorPickerPage = page(() => import("./pages/ColorPickerPage"), "ColorPick
 const ColorInputPage = page(() => import("./pages/ColorInputPage"), "ColorInputPage");
 const TablePage = page(() => import("./pages/TablePage"), "TablePage");
 const TreePage = page(() => import("./pages/TreePage"), "TreePage");
+const DataMapPage = page(() => import("./pages/DataMapPage"), "DataMapPage");
 const CalendarPage = page(() => import("./pages/CalendarPage"), "CalendarPage");
 const PaginationPage = page(() => import("./pages/PaginationPage"), "PaginationPage");
 const CalloutPage = page(() => import("./pages/CalloutPage"), "CalloutPage");
@@ -167,6 +168,10 @@ export const REGISTRY: RegistryGroup[] = [
     items: [
       { slug: "table", title: "Table", page: TablePage, status: "ready", wide: true },
       { slug: "tree", title: "Tree", page: TreePage, status: "ready" },
+      // ONE component, ONE slug. The old `map` slug shipped two (`ChoroplethMap` ＋ `PinMap`) and
+      // needed a family waiver in `check:component`; `DataMap` replaces both, so the slug names the
+      // component and the waiver dissolved.
+      { slug: "data-map", title: "Data map", page: DataMapPage, status: "ready", wide: true },
       // Retitled for the SIDEBAR only. The slug, the export (`Calendar`), `src/components/calendar/`,
       // the `jenosize-ui/calendar` subpath and the `calendar-*-darwin.png` baselines are all unchanged —
       // this is a display string, not an identity. Two calendars ship and the nav could not tell them
