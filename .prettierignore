@@ -6,6 +6,9 @@ api-snapshot.md
 graph.json
 playground/dist/
 playground/public/geo/
+# Generated map fixtures — minified GeoJSON by design (`pnpm gen:map-ground`). Pretty-printing them
+# would multiply the payload the demo site downloads for no reader benefit; nobody edits them by hand.
+playground/public/ground/
 pnpm-lock.yaml
 *.png
 tests/visual/__screenshots__/
