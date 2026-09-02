@@ -23,7 +23,10 @@
 
 ### Bug Fixes
 
-- a stand-in inherits the VIEWPORT's origin, not the container's
+- ~~a stand-in inherits the VIEWPORT's origin, not the container's~~ — **reverted before the tag and
+  NOT in v0.3.0.** The fix is correct; it was held back only because it spent raster the pixel gate
+  did not have while the `table` page was still captured `fullPage`. It re-lands in the next version,
+  alongside the clipped table spec that freed that raster.
 - a colour mark's RANK decides how many elements a range emits
 - a post-spread write must merge or fall back
 - read the collapsed rail where the HTML is made
