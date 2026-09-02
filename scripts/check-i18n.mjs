@@ -16,7 +16,7 @@
 //
 //   <span className="sr-only">Beta</span> /* i18n-ok: a product name, identical in every locale */
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
@@ -198,6 +198,25 @@ const RULES = [
 
 /* ------------------------------------------------------------------ scan */
 
+/**
+ * The `labels.ts` files themselves — which `walk` deliberately does NOT yield.
+ *
+ * `SKIP_FILE` excludes them because rule 1 would flag every correct default inside one. Rule 2 needs
+ * exactly those files, so it needs its own walker: reusing `walk` here silently found zero label
+ * files and therefore zero dead keys, and reported a tick. That is the same class of bug rule 2 exists
+ * to catch, which is why the canary below plants a key rather than trusting the loop.
+ */
+function* walkLabels(dir) {
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      if (!SKIP_DIRS.has(entry)) yield* walkLabels(full);
+      continue;
+    }
+    if (entry === "labels.ts") yield full;
+  }
+}
+
 function* walk(dir) {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
@@ -253,12 +272,146 @@ for (const root of ROOTS) {
   }
 }
 
+/* ------------------------------------------------------------------ rule 2: a DEAD label key
+ *
+ * Rule 1 proves no string is hard-coded. It cannot prove a string is ever RENDERED — and the two
+ * failures look identical from outside, because a key nobody reads and a key that does not exist both
+ * put nothing on the screen.
+ *
+ * Not hypothetical. `data-map/labels.ts` shipped six keys nothing read, and five were the
+ * ANNOUNCEMENTS — `layerShown`, `layerHidden`, `frameChanged`, `selectionCleared` — under a header
+ * calling them *"the announcements a screen-reader user needs because the canvas says nothing"*. The
+ * live region only ever spoke for a choropleth, so five of the six layer kinds announced nothing at
+ * all, and this gate printed ✓ throughout. A translator was being asked to translate strings that
+ * could never appear.
+ *
+ * ## Three things this rule had to get right, each learned by getting it wrong
+ *
+ * 1. **Its own walker.** `walk` excludes `labels.ts` by design (rule 1 would flag every correct
+ *    default inside one), so reusing it examined zero files, found zero dead keys, and ticked.
+ *    `walkLabels` exists for that, and `labelFilesRead` is asserted below so it cannot recur.
+ * 2. **A property access, not the bare name.** Matching the name anywhere hid a real hit:
+ *    `carousel/labels.ts`'s `playing` looked read because `Carousel.tsx` has a local `const playing`,
+ *    so one of a matched PAIR of announcement keys was reported and the other was not.
+ * 3. **The whole library, not the folder.** A labels table is reached by NAMESPACE, not by adjacency —
+ *    `color-picker`'s table is read by `color-input`, `dropzone`'s by `file-trigger` — and a
+ *    per-folder scan called 60-odd live keys dead.
+ *
+ * ## And one thing it must NOT claim
+ *
+ * A reader indexed DYNAMICALLY — `labels[item.label]`, `t[PROSE_COLOR_LABELS[name]]` — reaches keys no
+ * regex can enumerate. `rich-text-editor` does exactly that for its whole tool vocabulary. For such a
+ * table the gate cannot prove anything, so it says so and skips it rather than reporting 40 live keys
+ * as dead: a gate that cries wolf is a gate that gets deleted, and a silent exemption is the hole this
+ * rule exists to close. The skip is PRINTED.
+ */
+const deadKeys = [];
+const dynamicTables = [];
+let labelFilesRead = 0;
+
+/** Every shipped source, once — `[path, text]`, so a read can be attributed to a file. */
+const libraryFiles = ROOTS.filter((root) => statSync(join(ROOT, root), { throwIfNoEntry: false })?.isDirectory())
+  .flatMap((root) => [...walk(join(ROOT, root))])
+  .map((file) => [file, readFileSync(file, "utf8")]);
+
+const libraryBody = libraryFiles.map(([, text]) => text).join("\n");
+
+/**
+ * A labels reader indexed by a COMPUTED key — `labels[item.label]`, `t[PROSE_COLOR_LABELS[name]]`.
+ *
+ * Two exclusions, both needed:
+ *
+ * - a NUMERIC index is not a labels read. `engine.ts` has `const lngLat = (t) => [t[0], t[1]]` — a
+ *   tuple index on an unrelated local named `t` — and matching it exempted the whole `data-map` table,
+ *   i.e. exactly the keys this rule was written for.
+ * - a STRING-LITERAL index is not dynamic. `labels["noData"]` is enumerable and the read test below
+ *   already handles it, so treating it as dynamic would over-exempt for nothing.
+ */
+const COMPUTED_READ = /\b(?:t|labels|reader|read)\s*\[\s*(?![\d"'`])/;
+
+for (const root of ROOTS) {
+  const base = join(ROOT, root);
+  if (!statSync(base, { throwIfNoEntry: false })?.isDirectory()) continue;
+  for (const file of walkLabels(base)) {
+    const src = readFileSync(file, "utf8");
+    // Keys of the one `satisfies LabelTable` object: two-space indented `name:` at the top level.
+    const keys = [...src.matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]);
+    if (keys.length === 0) continue;
+    labelFilesRead++;
+
+    /* Who reads this table: any shipped file naming its exported const. That is how the dynamic
+     * exemption stays SCOPED — one component indexing its own reader must not excuse every other. */
+    const tableConst = src.match(/^export const (\w+)\s*=/m)?.[1];
+    /* The reader set is the table's own FOLDER ∪ every file naming its exported const, and it took
+     * three tries to land there:
+     *
+     * - library-wide missed a dead key by accident — `carousel`'s `playing` looked read because
+     *   `data-map` has a `time.playing`, and a false negative hides the very thing this rule is for;
+     * - const-namers alone missed real readers, because a reader is THREADED: `Table.tsx` calls
+     *   `useLabels(…, TABLE_LABELS, …)` and passes `t` down, so `cards.tsx` renders `t.sortBy` without
+     *   ever naming the const.
+     *
+     * The union covers both — the folder catches a threaded reader, the const catches a cross-folder
+     * one (`color-input` reads `color-picker`'s table). */
+    const folder = dirname(file);
+    const readers = libraryFiles.filter(
+      ([path, text]) => (path.startsWith(folder + sep) && path !== file) || (tableConst !== undefined && text.includes(tableConst))
+    );
+    if (readers.some(([, text]) => COMPUTED_READ.test(text))) {
+      dynamicTables.push(relative(ROOT, file));
+      continue;
+    }
+
+    /* Read scope: THIS table's readers, not the whole library. Library-wide was the previous cut and
+     * it produced a cross-component false negative — `carousel`'s `playing` looked read because
+     * `data-map` has a `time.playing` — which is worse than a false accusation, because it hides a
+     * key that really is dead. `readers` is the same set the dynamic check uses. */
+    const readerBody = readers.length > 0 ? readers.map(([, text]) => text).join("\n") : undefined;
+
+    for (const key of keys) {
+      // `x.key`, `x?.key` or `x["key"]` — see point 2 in the header for why the bare name is not enough.
+      if (readerBody === undefined) break;
+      if (new RegExp(`(?:\\?\\.|\\.)\\s*${key}\\b|\\[\\s*["'\`]${key}["'\`]\\s*\\]`).test(readerBody)) continue;
+      deadKeys.push({ file: relative(ROOT, file), key });
+    }
+  }
+}
+
+/* Self-test, run every time, and it checks the WHOLE rule rather than its regex.
+ *
+ * The first version reused `walk`, which excludes `labels.ts` — so it examined zero files, found zero
+ * dead keys, and printed a tick. A matcher-only canary would have passed that too. */
+if (!/^ {2}(\w+):/m.test('const T = {\n  region: "Map",\n} satisfies LabelTable;')) {
+  console.error("✖ this gate's label-key matcher is broken — it would report every labels.ts as having no keys, i.e. no dead ones.");
+  process.exit(1);
+}
+if (labelFilesRead === 0) {
+  console.error("✖ this gate examined NO `labels.ts` file — the dead-key rule is not running, and would tick regardless.");
+  console.error("  `walk` excludes labels.ts on purpose; rule 2 needs `walkLabels`.");
+  process.exit(1);
+}
+
 /* ------------------------------------------------------------------ report */
 
 const check = process.argv.includes("--check");
 
+if (dynamicTables.length > 0) {
+  console.log(
+    `ℹ ${dynamicTables.length} labels table(s) skipped by the dead-key rule — their reader is indexed dynamically, so which keys are live is not decidable here: ${dynamicTables.join(", ")}`
+  );
+}
+
+if (deadKeys.length > 0) {
+  console.error(
+    `✖ ${deadKeys.length} label key(s) declared and read by NOTHING — a key nobody renders is a string a translator is asked to translate for no screen:\n`
+  );
+  for (const d of deadKeys) console.error(`  ${d.file}  \`${d.key}\``);
+  console.error("\n  Either wire it up or delete it. A declared-but-unrendered key is indistinguishable from a missing one.");
+  if (check) process.exit(1);
+}
+
 if (hits.length === 0) {
-  console.log("✓ i18n OK — no hard-coded user-facing copy in the shipped library");
+  console.log(`✓ i18n OK — no hard-coded user-facing copy in the shipped library; every label key is read`);
   process.exit(0);
 }
 

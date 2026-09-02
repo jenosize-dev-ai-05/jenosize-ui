@@ -43,6 +43,27 @@ const NOT_A_STATE_CHANNEL = {
 
 /* ------------------------------------------------------------------- the read */
 
+/* Self-test, run every time. This gate compared ONE prop name out of eight for months and reported a
+ * clean tree the whole way, because snapshot bodies print an interface's OWN members and rule 2 read
+ * `.props`. A gate whose reader has silently narrowed is indistinguishable from a healthy one — so the
+ * reader is checked rather than trusted, the same way `check-post-spread.mjs` checks its matchers.
+ *
+ * The shape here is the real one: `UseMapViewOptions extends UseMapViewBaseOptions { layers }`, where
+ * `time` lives on the parent and `<DataMap>` used to declare a `time` of its own. */
+{
+  const fixture = [
+    "- `interface` **UseFakeOptions** — extends UseFakeBaseOptions { readonly layers: readonly string[]; }",
+    "- `interface` **UseFakeBaseOptions** — { readonly time?: false | number; }",
+  ].join("\n");
+  const seen = parseSnapshotInterfaces(fixture).interfaces.get("UseFakeOptions");
+  const names = new Set((seen?.allProps ?? []).map((p) => p.name));
+  if (!names.has("time") || !names.has("layers")) {
+    console.error("✖ this gate cannot follow an `extends` clause — it would compare only an interface's OWN members.");
+    console.error("  That is how a prop shadowing a hook option went unseen. Fix `parseSnapshotInterfaces`; do not narrow the rule.");
+    process.exit(1);
+  }
+}
+
 const { interfaces, unreadable } = parseSnapshotInterfaces();
 
 /** `UseTableResult<Row, K>` → `UseTable`; anything not shaped like a hook result → null. */
@@ -70,7 +91,11 @@ for (const [iface, { props }] of interfaces) {
       missingOptions.push({ iface, name, expected: `${hook}Options` });
       continue;
     }
-    const owned = new Set(options.props.map((p) => p.name));
+    /* `allProps`, not `props` — INHERITED members count. `UseMapViewOptions extends
+     * UseMapViewBaseOptions` declares only `layers`, so reading `.props` compared one name out of
+     * eight and the `<DataMap time>` / `useMapView({ time })` collision this rule exists to catch went
+     * straight through it. See `parseSnapshotInterfaces`. */
+    const owned = new Set((options.allProps ?? options.props).map((p) => p.name));
     const overlap = props.filter((p) => p.name !== name && owned.has(p.name)).map((p) => p.name);
     if (overlap.length > 0) duplicated.push({ iface, name, hook, overlap });
   }
