@@ -237,6 +237,22 @@ const PAIRS = [
   ["tooltip-supporting-text", "bg-primary-solid", TEXT, "tooltip supporting text"],
   // The badge LABEL on its own wash, every hue, both themes.
   ...UTIL.map((c) => [`utility-${c}-700`, `utility-${c}-50`, TEXT, `badge ${c} label`]),
+  /* ── The map's cluster bubble — TEXT, and the category is the point ────────────────────────────
+   *
+   * A cluster's count IS the information: nothing else on the mark says "6.8k". So this is §1.4.3 for
+   * normal text at the 12px it renders, not a STATUS pair, and it may never enter ACCEPTED_NON_TEXT.
+   *
+   * It shipped as `fg-white` on `utility-brand-{300,500,700}` and, because the bubble takes the
+   * LAYER's hue, that pairing covered six hues — failing **22 of 36** hue × band × mode cells, worst
+   * 1.40:1. One cause: `fg-white` is theme-CONSTANT and every `utility-*` stop INVERTS, so a pairing
+   * chosen in light desynchronises in dark and no pixel baseline can tell (a baseline records what was
+   * painted, never whether it could be read).
+   *
+   * The fix is the ROLE: `text-primary` inverts with the fill, so one token serves both themes at a
+   * measured worst case of 6.79:1 (light 12.3–14.9, dark 6.8–9.9). These six rows are that claim in
+   * this gate's own vocabulary — one per hue a cluster can take — so a retune of either the stop or
+   * `text-primary` fails here as well as in `gen-map-style.mjs`. */
+  ...UTIL.map((hue) => ["text-primary", `utility-${hue}-200`, TEXT, `map cluster count on a ${hue} bubble`]),
   /* ── The prose palette — a RichTextEditor document's nine colours ──────────────────────────────
    *
    * Three claims, and the THIRD is the one that chose the stops. A user composes these: colour a run

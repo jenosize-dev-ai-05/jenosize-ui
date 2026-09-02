@@ -88,7 +88,7 @@ const OPEN_BY_DESIGN = {
   // globally — which is exactly why every OTHER colour prop in this family is called `baseColor` or
   // `swatches` instead.
   color:
-    "caller-data: a gradient stop's or a swatch's CSS colour — a VALUE the caller supplied, possibly a `var()` reference, not the semantic `color` tone axis (that one is a named union and is not in this list)",
+    "caller-data: a gradient stop's, a swatch's or a map CATEGORY's CSS colour — a VALUE the caller supplied, not the semantic `color` tone axis (that one is a named union and is not in this list). The colour-picker family accepts a `var()` reference; `MapCategory.color` does NOT and dev-warns on one, because a MapLibre paint property is JSON handed to WebGL and drops a custom property silently — same open type, opposite engine",
   // The one entry here that is an OUTPUT rather than an input: `ColorPickMeta.token` is the caller's
   // own `swatches` string handed straight back, so it is exactly as open as `swatches` is and no
   // narrower type is available to us. The tripwire the policy asks for exists and fires on the way IN,
@@ -290,13 +290,88 @@ const OPEN_BY_DESIGN = {
   // prevent. `isWireDate()` is the exported discriminator, and `parseEvent` applies it.
   // Two derived READ-ONLY values the calendar echoes back. Neither is an input, so there is nothing
   // for a union to guard: a caller cannot pass a wrong one.
-  key: "identifier: a `YYYY-MM-DD` day bucket, DERIVED by `dayKey()` in the configured zone — read-only, never passed in",
+  /* This list is keyed by NAME, globally — so one reason has to cover every prop that wears the name,
+   * and both entries below used to describe only the first one found. That is worse than no reason:
+   * a reader checking whether an open `string` is justified reads a justification about a different
+   * prop and moves on. */
+  key: "identifier: TWO props, one open reason. Calendar's is a `YYYY-MM-DD` day bucket DERIVED by `dayKey()` in the configured zone and never passed in; the map's `MapTimeFrame.key` / `MapLevel.key` are the CALLER's own opaque vocabulary for a time frame or an admin level (`province`, `tambon`), which nothing here can enumerate. Neither is a set the library owns",
   periodLabel:
     'free-text: the heading a caller prints, DERIVED from view + locale + era + zone ("August 2026" / "Aug 3 – 9, 2026") — read-only, never passed in',
   rangeLabel: "free-text: the same DERIVED heading family as `periodLabel` — the span line for the focused view, read-only, never passed in",
   monthLabel: "free-text: the same DERIVED heading family as `periodLabel` — the month name above `rangeLabel`, read-only, never passed in",
   weekLabel: "free-text: the same DERIVED heading family as `periodLabel` — the week name for the focused view, read-only, never passed in",
   start: "caller-data: an ISO instant OR a `YYYY-MM-DD` date, per the event's own semantics (see serialize.ts; `isWireDate` discriminates)",
+
+  /* The map family. Its geometry and its engine are both the caller's or MapLibre's, so most of what
+   * is open here is a READOUT or a coordinate — but the two colour/credit props are real inputs and
+   * each carries the tripwire this list demands. */
+  attribution:
+    "free-text: the credit line for the CALLER's own data, printed beside the basemap's. OSM/ODbL attribution is legally required and cannot be turned off — the type deliberately cannot express that violation, so this prop only ADDS",
+
+  /* ── The `type`-alias arms this gate could not see until `snapshot-lib.mjs` learned to parse them ──
+   *
+   * Every entry below was open on the public surface with no recorded reason and a green tick, because
+   * the parser read `interface` declarations only. A shape declared `type X = { … }` — or as a UNION of
+   * object literals, which is what `MapTileSource`, `MapFallback` and `MapScale` are — was invisible.
+   * These are the props that fell out; they are genuinely open, and now they say so. */
+  url: "caller-data: a tile or TileJSON ENDPOINT — someone else's service, so nothing here can enumerate it",
+  tiles:
+    "caller-data: raw `{z}/{x}/{y}` URL templates, for a service with no TileJSON. A grammar rather than a set, and the placeholders are MapLibre's, not ours",
+  minzoom:
+    "scalar: the lowest zoom a tile service serves — MapLibre's continuous 0–24 scale, and the SERVICE's fact rather than ours. Lowercase because it is the engine's own source-spec field name, kept verbatim so a reader can match it against MapLibre's docs",
+  maxzoom: "scalar: the highest zoom a tile service serves — see `minzoom`. Above it the engine overzooms the last level rather than failing",
+  image:
+    "caller-data: a URL for the poster a map falls back to when there is no WebGL. Theirs, and unenumerable — the sibling `alt` is the copy that goes with it",
+  center:
+    "scalar: a DIVERGING scale's midpoint, in the caller's own units — the value that means 'no change'. Any real number is meaningful (0 for a delta, 100 for an index), which is the whole reason the member exists rather than being assumed",
+  aspect: "scalar: a logo's width÷height ratio, so a non-square mark is not stretched. A continuous positive measure",
+  disabledReason:
+    "free-text: why a row action is unavailable, shown to the reader. A sentence about their data, so the library can neither enumerate nor default it",
+  from: "caller-data: the lower bound a reader TYPED into a range filter — their own units, and open for the same reason the column's values are",
+  to: "caller-data: a range filter's upper bound — see `from`",
+  values:
+    "caller-data: the SET a reader ticked in a column filter, drawn from that column's own distinct values. Bounded by the data rather than by us, so nothing here can enumerate it",
+  gradient:
+    "caller-data: a CSS `linear-gradient()`/`radial-gradient()` the reader composed in the picker. A grammar, not a set — and it is the one prose colour that cannot be a token, which is why it travels as a string beside the enumerable ones",
+  percent:
+    "scalar (warnRange 0–100): upload progress, continuous — the whole range is meaningful and it is the CALLER's number, reported from their own transport. It is CLAMPED so the bar cannot overrun its track, and AGENTS §4 is explicit that a clamp hides the mistake where a warning reports it: a transport that gzips the body it is measuring reports 103, and without the warning nobody learns that",
+  maxZoom:
+    "scalar: the zoom above which a points layer stops clustering — MapLibre's continuous 0–24 scale, on which fractional values are meaningful, so no union could express it. `warnCamera` reports a value outside that range, which is the one way a bad one would otherwise be absorbed silently (the engine CLAMPS it and reports nothing)",
+  radius:
+    "scalar (warnPositiveInt): the cluster grid cell, in CSS pixels — a SCREEN measure whose whole positive range is meaningful, so no union could express it (two pins 40px apart at z6 are 400km apart and must merge; the same two at z14 must not). The engine ABSORBS a bad one: a radius of 0 produces one cluster per point and reports nothing, which is why it owes the warning rather than a clamp",
+  settledDepth:
+    "scalar: a READOUT — how deep the drill data has actually been applied, versus how deep the stack claims to be. The machine writes it from a stack it owns, so there is no bad value to reject; it is open because a hierarchy has no bounded depth",
+  renderedCount:
+    "scalar: a READOUT — how many features a layer is currently PROJECTING (15,000 clustered points render ~60 bubbles). Written by the projection, never supplied",
+  featureId:
+    "caller-data: the join key of a feature, in the caller's own vocabulary (`TH-10`, `1042`) — nothing here can enumerate it. Always paired with a `layerId`, because with N layers a bare feature id is ambiguous",
+  defaultFrame:
+    "caller-data: one of the caller's own `frames[i].key` values — an opaque string they chose, and the map never parses it. A key that matches no frame falls back to the first rather than filtering every layer down to nothing, which reads as a broken map rather than a stale one",
+  frame: "caller-data: a READOUT — which of the caller's own frame keys is active. Same vocabulary as `defaultFrame`",
+  ramp: "caller-data: a heat ramp — an OPEN colour list, the same chart-`palette` precedent as `scale`, since a resolved CSS colour is not an enumerable set. The default is the generated multi-hue house ramp and `token()` is how a house colour is spelled as a value",
+  level:
+    "caller-data: a `levels[i].key` — the caller's own vocabulary for their admin hierarchy (`province`, `tambon`), which nothing here can enumerate. A READOUT on `DrillFrame`: the machine writes it from the `levels` it was given, so there is no bad value to reject",
+  parentId:
+    "caller-data: a READOUT — the join key of the feature that was drilled INTO, the caller's own `joinOn.feature` value handed back so their `load` can ask for its children",
+  parentLabel:
+    "free-text: a READOUT — the breadcrumb word captured AT DRILL TIME from the caller's own `featureName`, because a bounded cache may have evicted the parent collection by the time the crumb renders",
+  top: "scalar: one edge of a chrome-aware padding box, in CSS pixels — a continuous measure. Four edges rather than one number because `fitBounds` must clear the legend and the breadcrumb independently",
+  right: "scalar: see `top` — the same padding box",
+  bottom: "scalar: see `top` — the same padding box",
+  left: "scalar: see `top` — the same padding box",
+  layerId:
+    "identifier: BOTH directions, despite what this reason used to claim. On `RenderedFeature` it is a READOUT — the engine's own layer id on a hit-tested feature, so a caller can tell our data layer from a basemap layer, produced by MapLibre. On `MapFeatureRef` it is passed IN (`selection.selected`, `drillInto`, `fitTo({ refs })`) and is the caller's own `MapLayer.id`. Open in both cases for the same reason: a layer id is a string the caller minted, and no type here can enumerate it",
+  /* The three camera scalars. Each is BOTH a readout (`getCamera()`) and an input (`setCamera()`), and
+   * each range is MapLibre's, continuous, and fractional — no union could express any of them. The
+   * engine CLAMPS an out-of-range value, which is exactly the "absorbed silently" case this list
+   * demands a tripwire for: `warnCamera()` in `camera.ts` reports one instead of letting a caller
+   * wonder why `pitch: 120` looked like 85. */
+  zoom: "scalar (warnCamera): MapLibre's continuous 0–24 zoom — fractional zooms are meaningful, and `minZoom`/`maxZoom` bound the same scale",
+  bearing:
+    "scalar (warnCamera): the map's rotation in degrees. WRAPS rather than clamps (361° and 1° are the same heading), so the warning is for a non-finite value only",
+  pitch:
+    "scalar (warnCamera): the camera's tilt in degrees, 0–85 by MapLibre's own ceiling — clamped by the engine, so a larger number is absorbed rather than rejected",
+  sourceId: "identifier: a READOUT — the engine's source id on the same hit-tested feature (see `layerId`)",
   end: "caller-data: an ISO instant OR a `YYYY-MM-DD` date, per the event's own semantics (see serialize.ts; `isWireDate` discriminates)",
 };
 

@@ -76,6 +76,21 @@ const ENGINES = [
     match: (spec) => /^embla-carousel(-|\/|$)/.test(spec),
     owner: "src/components/carousel/engine.ts",
   },
+  /* A FOURTH row, and the one where containment is worth the most. MapLibre GL JS is ~1.0 MB
+   * minified — more than three times ProseMirror — so a leaked import is the largest bundle
+   * accident available in this repo, and `tsup.config.ts` externalises it by the same pattern for
+   * exactly that reason.
+   *
+   * The matcher covers the SUBPATH form too (`maplibre-gl/dist/…`), which the package genuinely
+   * publishes (`"./dist/*": "./dist/*"` in its own `exports`). It also stops the likeliest leak,
+   * which does not look like reaching for the engine at all: `import "maplibre-gl/dist/maplibre-gl.css"`.
+   * That stylesheet is 81 kB and we ship none of it — the handful of rules that matter are
+   * re-expressed as Tailwind on our own chrome, because MapLibre's controls are not mounted. */
+  {
+    label: "MapLibre",
+    match: (spec) => /^maplibre-gl(-|\/|$)/.test(spec),
+    owner: "src/components/data-map/engine.ts",
+  },
 ];
 
 /** Every `.ts`/`.tsx` under `src/`, tests included — a test that imports the engine directly is the
@@ -107,6 +122,10 @@ const CANARY = [
   ['const x = await import("highlight.js/lib/core");', "highlight.js/lib/core"],
   ['import useEmblaCarousel from "embla-carousel-react";', "embla-carousel-react"],
   ['import Fade from "embla-carousel-fade";', "embla-carousel-fade"],
+  /* Both MapLibre shapes: the dynamic import the adapter actually uses (it must not be evaluated
+   * during SSR), and the CSS side-effect import that is the easiest one to add by accident. */
+  ['const engine = await import("maplibre-gl");', "maplibre-gl"],
+  ['import "maplibre-gl/dist/maplibre-gl.css";', "maplibre-gl/dist/maplibre-gl.css"],
 ];
 for (const [line, expected] of CANARY) {
   const specs = [...line.matchAll(SPECIFIER)].map(([, s]) => s);
@@ -119,12 +138,26 @@ for (const [line, expected] of CANARY) {
 }
 
 const violations = [];
+const binaries = [];
 let scanned = 0;
 
 for (const file of sources(SRC)) {
   scanned += 1;
   const rel = relative(ROOT, file);
   const text = readFileSync(file, "utf8");
+
+  /* A source file that is not TEXT, and this gate is where the assertion belongs: its own scan is a
+   * text search, so a file the tooling declines to read as text is a file this gate silently exempts.
+   *
+   * It is not hypothetical. `data-map/DataMap.tsx` shipped with a literal NUL byte in a sentinel
+   * string (`new Set(["\0bounds"])`). `file(1)` then reports the source as `data`, and **plain `grep`
+   * skips the whole file without saying so** — which is how an audit of that component came to report
+   * a control as "imported nowhere" when it was imported on line 49. Every gate written with `grep`
+   * rather than `readFileSync` inherits that hole.
+   *
+   * Checked here rather than in a gate of its own because there is nothing else to say about it, and
+   * a proof that is not in `scripts/run-gates.mjs` does not happen. */
+  if (text.includes("\0")) binaries.push(rel);
   for (const [, spec] of text.matchAll(SPECIFIER)) {
     for (const engine of ENGINES) {
       if (engine.match(spec) && rel !== engine.owner) {
@@ -150,6 +183,13 @@ if (violations.length > 0) {
  * and the gate proves the absence of files rather than the absence of leaks. */
 if (scanned === 0) {
   console.error("✖ engine scan read 0 source files — the scan is broken, not the tree");
+  process.exit(1);
+}
+
+if (binaries.length > 0) {
+  console.error(`✖ ${binaries.length} source file(s) contain a NUL byte, so \`file(1)\` reads them as binary and plain \`grep\` SKIPS them:\n`);
+  for (const rel of binaries) console.error(`  ${rel}`);
+  console.error("\n  A sentinel that must not collide with caller data wants a union member or a Symbol, not a control character.");
   process.exit(1);
 }
 

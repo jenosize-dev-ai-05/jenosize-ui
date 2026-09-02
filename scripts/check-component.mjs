@@ -70,29 +70,46 @@ const WAIVED = new Map([
   ],
 ]);
 
+/**
+ * Slugs whose component file is NOT `<Pascal(slug)>.tsx`, with the names it actually ships.
+ *
+ * NOT a waiver, and the distinction is the point: every other check still runs — spec sections, the
+ * playground page, the registry wiring, the barrel export (per name), and the axe requirement. A
+ * blanket `WAIVED` entry would have skipped the a11y check that both of `map`'s test files already
+ * satisfy, which is how a waiver quietly becomes a hole.
+ *
+ * The table is EMPTY today, and that is a result rather than an accident: the map used to be its one
+ * member, because the `map` slug shipped two components and neither could be called `Map` (a
+ * `Map.tsx` shadows the JavaScript built-in — that episode cost a test file its real prop types).
+ * `data-map` ships ONE component named for its slug, so the exception dissolved with the components
+ * it was written for. Keep the mechanism: the next family will want it.
+ */
+const COMPONENT_FILES = new Map([]);
+
 function checkOne(slug) {
   const NAME = pascal(slug);
+  /** Every component this slug ships — `[NAME]` for all but the families above. */
+  const NAMES = COMPONENT_FILES.get(slug) ?? [NAME];
   const errors = [];
 
-  const compPath = join(ROOT, `src/components/${slug}/${NAME}.tsx`);
   const specPath = join(ROOT, `docs/components/${slug}.md`);
   const pagePath = join(ROOT, `playground/pages/${NAME}Page.tsx`);
-  const testPath = join(ROOT, `src/components/${slug}/${NAME}.test.tsx`);
 
   // 1) files exist (a component without a contract test is not done)
-  for (const [label, path] of [
-    ["component", compPath],
-    ["spec", specPath],
-    ["page", pagePath],
-    ["test", testPath],
-  ]) {
+  const perName = NAMES.flatMap((name) => [
+    ["component", join(ROOT, `src/components/${slug}/${name}.tsx`)],
+    ["test", join(ROOT, `src/components/${slug}/${name}.test.tsx`)],
+  ]);
+  for (const [label, path] of [["spec", specPath], ["page", pagePath], ...perName]) {
     if (!existsSync(path)) errors.push(`missing ${label}: ${path.replace(ROOT + "/", "")}`);
   }
 
-  // 2) barrel export
+  // 2) barrel export — one per component the slug ships
   const index = readFileSync(join(ROOT, "src/index.ts"), "utf8");
-  if (!index.includes(`./components/${slug}/${NAME}`)) {
-    errors.push(`src/index.ts does not export ./components/${slug}/${NAME}`);
+  for (const name of NAMES) {
+    if (!index.includes(`./components/${slug}/${name}`)) {
+      errors.push(`src/index.ts does not export ./components/${slug}/${name}`);
+    }
   }
 
   // 3) spec sections + no leftover placeholder
@@ -147,14 +164,18 @@ function checkOne(slug) {
     }
   }
 
-  // 6) token discipline — no raw ramp stops in the component (raw-ramp-ok aside)
-  if (existsSync(compPath)) {
-    const lines = readFileSync(compPath, "utf8").split("\n");
-    lines.forEach((line, i) => {
-      if (RAMP_RE.test(line) && !line.includes("raw-ramp-ok")) {
-        errors.push(`raw ramp stop in ${NAME}.tsx:${i + 1} -> ${line.trim().slice(0, 80)}`);
-      }
-    });
+  // 6) token discipline — no raw ramp stops in the component (raw-ramp-ok aside). Every component the
+  //    slug ships, so a two-component family cannot hide a ramp in its second file.
+  for (const name of NAMES) {
+    const path = join(ROOT, `src/components/${slug}/${name}.tsx`);
+    if (!existsSync(path)) continue;
+    readFileSync(path, "utf8")
+      .split("\n")
+      .forEach((line, i) => {
+        if (RAMP_RE.test(line) && !line.includes("raw-ramp-ok")) {
+          errors.push(`raw ramp stop in ${name}.tsx:${i + 1} -> ${line.trim().slice(0, 80)}`);
+        }
+      });
   }
 
   return errors;

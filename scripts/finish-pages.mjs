@@ -45,6 +45,31 @@ for (const file of ["catalog.json", "api-snapshot.md"]) {
   copied.push(file);
 }
 
+/* 2b — MapLibre's worker, which no bundler can emit.
+ *
+ * The DataMap page's real maps were blank on the deployed site, and had been since the page
+ * shipped — a pre-existing defect this script is simply the right place to fix. MapLibre picks its
+ * worker filename at RUNTIME and builds the URL with `new URL(`./${t}`, import.meta.url)`, a
+ * specifier rollup cannot analyse, so the file is never emitted as an asset and the browser asks
+ * for `assets/maplibre-gl-worker.mjs` and gets a 404 (silently: MapLibre logs a fallback warning
+ * and paints nothing).
+ *
+ * Copied to exactly where that runtime URL resolves — beside the bundled chunk that constructs it —
+ * so no source change and no `setWorkerUrl` call is needed. Its one import,
+ * `./maplibre-gl-shared.mjs`, has to land beside it for the same reason. Both are BSD-3-Clause and
+ * carry their own licence header; this is the playground deploy, which the package never packs.
+ */
+const WORKER_DIR = join(OUT, "assets");
+for (const file of ["maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"]) {
+  const from = join(ROOT, "node_modules/maplibre-gl/dist", file);
+  if (!existsSync(from)) {
+    console.error(`finish-pages: ${file} not found in node_modules/maplibre-gl/dist — has the package layout changed?`);
+    process.exit(1);
+  }
+  copyFileSync(from, join(WORKER_DIR, file));
+  copied.push(file);
+}
+
 /* 3 — the index an agent looks for. Generated, so the version and the component count cannot drift
  * from the package that ships. */
 const catalog = JSON.parse(readFileSync(join(ROOT, "catalog.json"), "utf8"));

@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { CI, FAST, FULL } from "./run-gates.mjs";
+import { CI, FAST, FULL, GENERATOR_VERIFIED_BY } from "./run-gates.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -27,6 +27,26 @@ describe("the gate list", () => {
     const declared = Object.keys(pkg.scripts).filter((s) => s.endsWith(":check") || s === "contrast");
     const missing = declared.filter((s) => !FULL.includes(s));
     expect(missing, "add them to FAST/FULL, or to NOT_A_GATE with a written reason").toEqual([]);
+  });
+
+  it("accounts for every GENERATOR too — the half the `:check` filter cannot see", () => {
+    /* The test above mirrors the suffix filter, and shares its blind spot: a `gen:*` script does not
+     * end in `:check`, so four of the map's five generators sat outside every suite and neither the
+     * assertion nor this test could have said so. `gen:map-style` escaped only because someone gave it
+     * a second script name.
+     *
+     * The rule is accounting, not coverage: a generator is either verified by a gate that is in FULL,
+     * or recorded with `null` and a written reason (two of them reach the network, and a gate that
+     * needs the network fails on a plane). */
+    const generators = Object.keys(pkg.scripts).filter((s) => s.startsWith("gen:"));
+    expect(generators.length, "there should be generators to account for — an empty set passes vacuously").toBeGreaterThan(0);
+    const unaccounted = generators.filter((s) => !(s in GENERATOR_VERIFIED_BY));
+    expect(unaccounted, "name the verifying gate in GENERATOR_VERIFIED_BY, or `null` with a reason").toEqual([]);
+    const dangling = Object.entries(GENERATOR_VERIFIED_BY).filter(([, by]) => by !== null && !FULL.includes(by));
+    expect(
+      dangling.map(([g]) => g),
+      "a named verifier must itself be in FULL, or it runs nowhere"
+    ).toEqual([]);
   });
 
   it("names only scripts that exist, so a rename cannot leave a gate calling nothing", () => {

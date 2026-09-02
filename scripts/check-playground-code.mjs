@@ -49,6 +49,16 @@ function componentsOf(sf) {
 // not itself a concrete playground, so it is exempt from carrying its own code.
 const relaysControlsProp = (params) => params.some((p) => /\bcontrols\b/.test(p.getText()));
 
+/**
+ * A HOOK is not a playground, even when it builds a control.
+ *
+ * `useStoryGround()` returns `{ source, control }` — a `<SegmentedControl>` its CALLER renders
+ * beside a map. Asking it to carry a `<CodeBlock>` is asking a function that returns state to render
+ * a code panel, which it structurally cannot do: the preview it belongs to is the caller's, and so
+ * is the code. React's own naming convention is what makes this decidable rather than a guess.
+ */
+const isHook = (name) => /^use[A-Z]/.test(name);
+
 const jsxTag = (node) => {
   const tag = ts.isJsxElement(node) ? node.openingElement.tagName : node.tagName;
   return tag.getText();
@@ -82,6 +92,7 @@ for (const file of readdirSync(PAGES_DIR).filter((f) => f.endsWith("Page.tsx")))
   const usages = jsxUsages(sf);
   for (const c of componentsOf(sf)) {
     if (!CONTROLS_RE.test(c.text)) continue; // not an interactive playground
+    if (isHook(c.name)) continue; // a hook builds controls for a caller to render — see `isHook`
     scanned++;
     if (relaysControlsProp(c.params)) continue; // scaffold — code lives in its callers
     if (CODE_RE.test(c.text)) continue; // shows its own CodeBlock / ExampleBlock — good

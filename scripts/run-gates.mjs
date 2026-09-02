@@ -64,6 +64,19 @@ export const FAST = [
   "graph:check",
   // Reads theme.css + a committed markdown file — no build, no browser, so it is FAST by profile.
   "tokens:check",
+  // Same profile, same drift: the map's basemap is a JSON document consumed by WebGL, so it carries
+  // RESOLVED colours rather than classes — a `var()` in a paint property does not throw, it silently
+  // fails to parse and the layer paints its default. `style-colors.generated.ts` is emitted from
+  // theme.css, so a role that changes value (or is retired) must fail HERE rather than ship a map
+  // painted in last month's greys. Only the colours are generated; the cartography is source.
+  "map-style:check",
+  /* The map's other four generators write COMMITTED files the pixel gate depends on, and none of them
+   * had a freshness proof — nor could the completeness assertion below have caught that, because it
+   * filters for scripts ending in `:check` and a `gen:*` script is invisible to it by construction.
+   * The one that bites hardest is the glyph atlas: MapLibre FETCHES its text, so with that tree absent
+   * every map renders unlabelled, every baseline fails at once, and nothing says why. Reads files
+   * only — no build, no browser, no network. */
+  "map-assets:check",
   // Same profile: reads theme.css + Tailwind's own theme, and greps sources.
   "typography:check",
   // No attribute written after `{...rest}` may DISCARD what the caller passed. `Switch` wrote
@@ -151,6 +164,32 @@ const NOT_A_GATE = new Map();
  * true if nothing can quietly exist outside it — which is exactly how CI ended up hand-copying a
  * 9-step subset while 8 contract gates ran nowhere. Read package.json and prove the set is closed.
  */
+/**
+ * What proves each generator's committed output is fresh — the gate name, or `null` with a reason.
+ *
+ * `null` is a real answer for two of these and the reason is the same: they reach the NETWORK
+ * (`gen:map-ground` pulls Natural Earth, `gen:map-fonts` pulls glyph PBFs, both caching into
+ * `.cache/`). A gate that needs the network is a gate that fails on a plane, so those outputs are
+ * checked for PRESENCE and SHAPE by `map-assets:check` instead of being regenerated — which is the
+ * failure that actually happens: a missing glyph atlas means every map draws without labels and every
+ * baseline fails with no clue why.
+ */
+export const GENERATOR_VERIFIED_BY = {
+  "gen:icons": "icons:check",
+  "gen:tokens": "tokens:check",
+  "gen:map-style": "map-style:check",
+  "gen:map-fixture": "map-assets:check",
+  "gen:map-plan": "map-assets:check",
+  // Network-sourced — see the header. `map-assets:check` still asserts every frame and fontstack the
+  // code can ask for is present and non-empty.
+  "gen:map-ground": "map-assets:check",
+  "gen:map-fonts": "map-assets:check",
+  /* `null` — a one-shot SCAFFOLD, not a generated artefact. It writes a new component from a template
+   * and is never re-run over its own output, so there is nothing that could drift; `check:component`
+   * then holds whatever it produced, like any hand-written component. */
+  "gen:component": null,
+};
+
 function assertGateListIsComplete() {
   const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
   const declared = Object.keys(pkg.scripts).filter((s) => s.endsWith(":check") || s === "contrast");
@@ -158,6 +197,32 @@ function assertGateListIsComplete() {
   if (missing.length > 0) {
     console.error(`✖ gate script(s) not in the FAST list: ${missing.join(", ")}`);
     console.error("  Add them to FAST, or to NOT_A_GATE with a written reason. A gate outside this list runs nowhere.");
+    process.exit(1);
+  }
+
+  /* ── the second half of the closure, and it is the one that was missing ──────────────────────────
+   *
+   * The filter above reads scripts ending in `:check`. A GENERATOR does not, so a `gen:*` script whose
+   * output is COMMITTED is invisible to the proof by construction — and four of the five map generators
+   * sat outside every suite for exactly that reason. `gen:map-style` escaped only because someone gave
+   * it a `--check` mode and a second script name; nothing here noticed the other four.
+   *
+   * So every `gen:*` must be ACCOUNTED FOR: either something in `FULL` verifies its output, or it is
+   * listed below with a written reason. That turns an invisible hole into an annotated decision, which
+   * is the same shape as `OPEN_BY_DESIGN` and `NOT_A_GATE`. */
+  const generators = Object.keys(pkg.scripts).filter((s) => s.startsWith("gen:"));
+  // `in`, not truthiness: `null` is a RECORDED answer ("cannot be verified, and here is why"), and a
+  // falsy test would demand a gate for the two generators whose whole entry is that reason.
+  const unverified = generators.filter((s) => !(s in GENERATOR_VERIFIED_BY));
+  if (unverified.length > 0) {
+    console.error(`✖ generator script(s) with no freshness proof: ${unverified.join(", ")}`);
+    console.error("  Name the gate that verifies the output in GENERATOR_VERIFIED_BY, or say there why it cannot be verified.");
+    console.error("  A generator whose committed output nothing checks is a file that drifts silently.");
+    process.exit(1);
+  }
+  const dangling = Object.entries(GENERATOR_VERIFIED_BY).filter(([gen, by]) => generators.includes(gen) && by !== null && !FULL.includes(by));
+  if (dangling.length > 0) {
+    console.error(`✖ generator(s) whose named verifier is not in FULL: ${dangling.map(([g, b]) => `${g} → ${b}`).join(", ")}`);
     process.exit(1);
   }
 }

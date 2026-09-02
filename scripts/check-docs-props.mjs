@@ -47,7 +47,45 @@ const memberName = (m) => {
 const barrelSym = checker.getSymbolAtLocation(program.getSourceFile(BARREL));
 const exports = barrelSym ? checker.getExportsOfModule(barrelSym) : [];
 
+/**
+ * The hole this list closes — **correction C9, and it was never a map bug.**
+ *
+ * The rule above matches `<Base>Props` where `<Base>` is also an exported VALUE. So a component whose
+ * real surface lives in a HOOK's options type is entirely ungated: nothing checks that its documented
+ * table matches the source, and the gate still reports green. That is already live for **Table, Tree,
+ * KanbanBoard and ProgressSteps**, each of which hand-writes a hook-options table that nothing
+ * verifies — `docs/components/table.md`'s `### useTable options`, `### TableColumn`,
+ * `### TablePaginateOptions`, `### TablePaginationOptions`, and `docs/components/tree.md`'s
+ * `### useTree(options)` and `### useTree() returns`.
+ *
+ * `pnpm state:check` refuses to report success on an input it cannot read; this one did not. The
+ * asymmetry is what this fixes.
+ *
+ * An entry is `interfaceName → the `### <heading>` it must be documented under`, and the heading is
+ * spelled here rather than derived because the existing tables already have names a reader chose
+ * ("useTable options", not "UseTableOptions"). Adding a new layer member without a table now FAILS.
+ */
+const DOCUMENTED_TYPES = new Map([
+  // data-map — the whole interesting surface, which lives on the hook and the six layer builders.
+  ["UseMapViewOptions", "useMapView"],
+  ["UseMapViewResult", "useMapViewResult"],
+  ["MapCameraOptions", "MapCameraOptions"],
+  ["MapSelectionOptions", "MapSelectionOptions"],
+  ["MapTimeOptions", "MapTimeOptions"],
+  ["MapChoroplethLayerSpec", "choroplethLayer"],
+  ["MapPointsLayerSpec", "pointsLayer"],
+  ["MapHeatmapLayerSpec", "heatmapLayer"],
+  ["MapLinesLayerSpec", "linesLayer"],
+  ["MapAreasLayerSpec", "areasLayer"],
+  ["MapRasterLayerSpec", "rasterLayer"],
+  ["MapClusterOptions", "MapClusterOptions"],
+  ["MapLayerBase", "MapLayerBase"],
+]);
+
 const valueBases = new Set();
+/** name → { own, resolved } for the `DOCUMENTED_TYPES` entries, keyed by the DOC HEADING so the
+ *  comparison below is one loop rather than two. */
+const documentedTypes = new Map();
 // base → { own: Set(ownMemberNames), resolved: Set(allPropNames incl inherited) }.
 // `own` is the component's bespoke capability surface — what a doc table MUST list. `resolved`
 // (own + everything inherited via `extends`, e.g. native DOM/Field props) is a membership set:
@@ -87,7 +125,25 @@ for (const sym of exports) {
       for (const n of resolved) own.add(n);
     }
     interfaceProps.set(base, { own, resolved });
-  } else if (ts.isFunctionDeclaration(decl) || ts.isClassDeclaration(decl) || ts.isVariableDeclaration(decl)) {
+  }
+
+  if (DOCUMENTED_TYPES.has(name) && (ts.isInterfaceDeclaration(decl) || ts.isTypeAliasDeclaration(decl))) {
+    const own = new Set();
+    for (const m of ts.isInterfaceDeclaration(decl) ? decl.members : []) {
+      const n = memberName(m);
+      if ((ts.isPropertySignature(m) || ts.isMethodSignature(m)) && n) own.add(n);
+    }
+    // An interface that `extends` another (every layer spec extends `MapLayerBase`) documents only
+    // its OWN members — the base has its own row in the table, exactly as a component's inherited
+    // DOM props are not re-listed per component.
+    documentedTypes.set(DOCUMENTED_TYPES.get(name), { name, own });
+  }
+
+  if (
+    !ts.isInterfaceDeclaration(decl) &&
+    !ts.isTypeAliasDeclaration(decl) &&
+    (ts.isFunctionDeclaration(decl) || ts.isClassDeclaration(decl) || ts.isVariableDeclaration(decl))
+  ) {
     valueBases.add(name);
   }
 }
@@ -194,6 +250,23 @@ for (const base of components) {
   const stale = [...doc].filter((p) => !resolved.has(p)).sort();
   if (missing.length) forward.push({ base, slug: slugForBase.get(base), missing });
   if (stale.length) reverse.push({ base, slug: slugForBase.get(base), stale });
+}
+
+/* The DOCUMENTED_TYPES half — see that map's own comment for the hole it closes. Blocking on the
+ * same terms as a component's own table: a member added to a hook's options or to a layer spec has
+ * to land in the table a reader actually reads. */
+for (const [heading, { name, own }] of documentedTypes) {
+  const doc = docProps.get(heading);
+  if (!doc) {
+    forward.push({
+      base: name,
+      slug: slugForBase.get(heading) ?? "?",
+      missing: [`(no \`### ${heading}…\` table under \`## Props\` anywhere in docs/components/)`],
+    });
+    continue;
+  }
+  const missing = [...own].filter((p) => !doc.has(p)).sort();
+  if (missing.length) forward.push({ base: name, slug: slugForBase.get(heading), missing });
 }
 
 // ── report ──

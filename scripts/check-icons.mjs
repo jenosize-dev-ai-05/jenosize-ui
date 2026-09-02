@@ -58,6 +58,12 @@ const NOT_A_GLYPH = new Set([
   // gradient cannot follow an arbitrary angle, so an SVG stroke is the only form the rule vocabulary
   // leaves available for it.
   "src/components/color-picker/GradientPicker.tsx",
+  // The spiderfy fan's LEADER LINES: N `<line>`s from a cluster's centre to the fanned positions the
+  // component computes from its own member count and `FAN_RADIUS`. Geometry, not a drawing — there is
+  // no fixed shape here to put in a catalogue, and it is one `<svg>` rather than a border per pin
+  // precisely because the lines must sit under every mark, which a stacking context per marker cannot
+  // promise.
+  "src/components/data-map/dom-markers.tsx",
 ]);
 
 const errors = [];
