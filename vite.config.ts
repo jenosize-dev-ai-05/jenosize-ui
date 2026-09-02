@@ -48,5 +48,23 @@ export default defineConfig({
       "clsx",
       "tailwind-merge",
     ],
+    /**
+     * **`maplibre-gl` must NOT be pre-bundled**, and the failure it causes is total but silent.
+     *
+     * MapLibre parses GeoJSON and builds tiles in a **Web Worker**, loaded from
+     * `maplibre-gl-worker.mjs` as an ES module worker. Vite's dep optimizer rewrites the package but
+     * does not serve that worker file, so the request 404s (`net::ERR_FAILED`) and the worker never
+     * starts. The consequence is not an exception anywhere useful: the map mounts, the style loads,
+     * the source and layers are added with the right paint expression — and **no feature ever
+     * renders**, because nothing parsed the GeoJSON. `isSourceLoaded()` simply stays `false` forever.
+     *
+     * It cost an afternoon on the map page, which looked like a component bug from every angle:
+     * correct camera over Thailand, correct source with its six features, correct `["match", ["id"],
+     * …]` fill, zero rendered features. The only clue was a failed sub-resource request.
+     *
+     * Excluded here, Vite serves the package's own ESM and the worker URL resolves relative to it.
+     * **Any consumer on Vite hits the same thing**, so it is documented on the component too.
+     */
+    exclude: ["maplibre-gl"],
   },
 });

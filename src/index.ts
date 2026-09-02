@@ -238,6 +238,86 @@ export * from "./components/illustration/Illustration";
 // `footer` props + a `children` body, no public parts); it is the ONE place the
 // card recipe is spelled, so consumers never hand-roll `rounded-xl border …`.
 export * from "./components/carousel/Carousel";
+export { DataMap } from "./components/data-map/DataMap";
+export type { DataMapProps, MapControl, MapFallback, MapTextAlternative } from "./components/data-map/DataMap";
+export { useMapView } from "./components/data-map/use-map-view";
+export { areasLayer, choroplethLayer, heatmapLayer, linesLayer, pointsLayer, rasterLayer } from "./components/data-map/layers";
+export { DEFAULT_MAP_SOURCE } from "./components/data-map/style";
+// The map's aux types, which the component's and the hook's signatures NAME but neither module
+// re-exports — `onReady` cannot be typed without `MapHandle`, `load` cannot without `LevelData`, and
+// a layer builder's argument cannot without its spec. They ship on the `jenosize-ui/data-map` subpath
+// too; the root barrel is what every doc snippet imports from, so it must be able to express the
+// component's own signatures. Same list as `src/entries/data-map.ts`.
+export type {
+  UseMapViewOptions,
+  UseMapViewResult,
+  MapCameraOptions,
+  MapZoomRange,
+  MapFit,
+  MapFitFraming,
+  MapFitOptions,
+  MapIntro,
+  MapSelectionOptions,
+  MapTimeOptions,
+  MapTimeFrame,
+  MapTimeState,
+  MapFeatureRef,
+  MapLayerState,
+  MapDrillState,
+  MapFitTarget,
+} from "./components/data-map/use-map-view";
+export type {
+  MapLayer,
+  MapLayerKind,
+  MapLayerBase,
+  MapOpacity,
+  MapLayerLegend,
+  MapScale,
+  MapQuantitativeValue,
+  MapRamp,
+  MapDivergingRamp,
+  MapCategory,
+  MapAggregate,
+  MapLevel,
+  MapLevels,
+  MapOutline,
+  MapFeatureLabels,
+  MapMarkerShape,
+  MapSizeRange,
+  MapPointsMode,
+  MapClusterOptions,
+  MapHeatRadius,
+  MapLineWeight,
+  MapAreaFill,
+  MapImageCorners,
+  MapRasterSource,
+  MapGeoJson,
+  MapChoroplethLayerSpec,
+  MapPointsLayerSpec,
+  MapHeatmapLayerSpec,
+  MapLinesLayerSpec,
+  MapAreasLayerSpec,
+  MapRasterLayerSpec,
+} from "./components/data-map/layers";
+export type { MapTileSource } from "./components/data-map/style";
+export type { MapLegendDisplay, MapLegendCollapse, MapLegendLayout, MapLegendOptions } from "./components/data-map/legend";
+export type {
+  MapHandle,
+  LngLatTuple,
+  BoundsTuple,
+  PaddingBox,
+  RenderedFeature,
+  CameraPosition,
+  CameraMove,
+  FitBoundsMove,
+} from "./components/data-map/engine-types";
+export type { MapStyleMode, MapStylePart, MapTone, MapDivergingRampName } from "./components/data-map/style-colors.generated";
+export type { MapEngineStatus } from "./components/data-map/use-map-engine";
+export type { MapViewInternal, UseMapViewBaseOptions } from "./components/data-map/use-map-view";
+export type { MapLabels } from "./components/data-map/labels";
+export type { LevelData, LevelFeature, DrillFrame } from "./components/data-map/drill";
+export type { JoinFeature } from "./components/data-map/join";
+export type { BinStrategy } from "./components/data-map/bins";
 export * from "./components/card/Card";
 
 // Layout — the scroll region. The public face of the ONE recipe nine components

@@ -259,6 +259,10 @@
       "types": "./dist/carousel.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./data-map": {
+      "types": "./dist/data-map.d.ts",
+      "import": "./dist/data-map.js"
+    },
     "./illustration": {
       "types": "./dist/illustration.d.ts",
       "import": "./dist/illustration.js"
@@ -352,6 +356,11 @@
     "ci:local": "node scripts/ci-local.mjs",
     "ref:uui": "node scripts/sync-uui-ref.mjs",
     "gen:component": "node scripts/gen-component.mjs",
+    "map-assets:check": "node scripts/check-map-assets.mjs",
+    "gen:map-fixture": "node scripts/gen-map-fixture.mjs",
+    "gen:map-plan": "node scripts/gen-floorplan.mjs",
+    "gen:map-ground": "node scripts/gen-map-ground.mjs",
+    "gen:map-fonts": "node scripts/gen-map-fonts.mjs",
     "check:component": "node scripts/check-component.mjs",
     "check:components": "node scripts/check-component.mjs --all",
     "catalog": "node scripts/build-catalog.mjs",
@@ -407,6 +416,8 @@
     "license:check": "node scripts/check-licenses.mjs --check",
     "field:audit": "node scripts/check-field-parity.mjs",
     "field:check": "node scripts/check-field-parity.mjs --check",
+    "gen:map-style": "node scripts/gen-map-style.mjs",
+    "map-style:check": "node scripts/gen-map-style.mjs --check",
     "gen:icons": "node scripts/gen-icons.mjs",
     "treeshake:check": "node scripts/check-icon-treeshake.mjs",
     "icons:audit": "node scripts/check-icons.mjs",
@@ -440,6 +451,7 @@
     "highlight.js": "~11.11.0",
     "lowlight": "^3.3.0",
     "lucide-react": "^1.29.0",
+    "maplibre-gl": "^6.4.1",
     "react-day-picker": "^10.0.1",
     "react-hook-form": "^7.80.0",
     "recharts": "^3.10.1",

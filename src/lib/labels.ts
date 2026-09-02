@@ -42,6 +42,7 @@ import type { CarouselLabels } from "../components/carousel/labels";
 import type { ChartLabels } from "../components/chart/labels";
 import type { ColorPickerLabels } from "../components/color-picker/labels";
 import type { ComboboxLabels } from "../components/combobox/labels";
+import type { MapLabels } from "../components/data-map/labels";
 import type { DateInputLabels } from "../components/date-input/labels";
 import type { DatePickerLabels } from "../components/date-picker/labels";
 import type { DropzoneLabels, FileListLabels } from "../components/dropzone/labels";
@@ -127,6 +128,7 @@ export interface LibraryLabels {
   headerNavigation?: HeaderNavigationLabels;
   input?: InputLabels;
   kanbanBoard?: KanbanBoardLabels;
+  map?: MapLabels;
   numberInput?: NumberInputLabels;
   pagination?: PaginationLabels;
   paymentInput?: PaymentInputLabels;

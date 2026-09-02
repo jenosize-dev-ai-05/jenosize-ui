@@ -54,6 +54,7 @@ const CLIENT_ENTRY = {
   "date-picker": "src/entries/date-picker.ts",
   pagination: "src/entries/pagination.ts",
   carousel: "src/entries/carousel.ts",
+  "data-map": "src/entries/data-map.ts",
   callout: "src/entries/callout.ts",
   illustration: "src/entries/illustration.ts",
   card: "src/entries/card.ts",
@@ -197,6 +198,20 @@ const CLIENT = {
     // `treeshake:check` can measure — inlined, "no embla in `dist/button.js`" would pass for the
     // wrong reason, because there would be no import left anywhere to find.
     /^embla-carousel/,
+    // The map's engine, and the one where a missing name would cost the most. MapLibre GL JS
+    // measures **~1.0 MB minified** as shipped (`dist/maplibre-gl.mjs` 554 kB ＋
+    // `maplibre-gl-shared.mjs` 471 kB) — four times the ~230 kB the plan estimated, and more than
+    // three times ProseMirror, whose inlining the note above is about. Inlined, it would (a) land
+    // inside `dist/map.js` for every consumer, (b) make `pack:check` pass for the wrong reason
+    // because there would be no dist import left to follow, and (c) flip the
+    // `THIRD-PARTY-NOTICES.md` answer: MapLibre is BSD-3-Clause, so redistributing a megabyte of it
+    // inside `dist/` obliges us to reproduce its notice and disclaimer. Externalized, we
+    // redistribute nothing and the import stays a real edge `treeshake:check` can measure.
+    //
+    // Matched by PATTERN, not by exact name, for the reason the `@tiptap/*` note gives: the package
+    // is ESM-only and publishes `maplibre-gl/dist/*` as a public subpath, so `maplibre-gl/dist/…`
+    // specifiers resolve and an exact `"maplibre-gl"` would not cover them.
+    /^maplibre-gl(\/|$)/,
   ],
   // Ship the @theme token layer next to the JS, per install.md (jenosize-ui/theme.css), and stamp the
   // client boundary onto every entry in THIS build.

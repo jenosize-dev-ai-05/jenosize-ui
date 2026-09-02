@@ -39,6 +39,18 @@ beforeAll(() => {
     } as unknown as typeof ResizeObserver;
   }
 
+  // Everything below patches `Element.prototype`, which does not exist in a NODE environment.
+  //
+  // One test file deliberately runs there: `src/components/data-map/ssr.test.ts` proves the map modules
+  // are importable with no DOM, which is the only mechanical coverage of the SSR boundary —
+  // `pnpm boundary:check` asserts the `"use client"` banner exists and cannot see a `window`
+  // reference that throws. Without this guard that file dies in setup, before its first assertion.
+  //
+  // The guard cannot weaken anything: under jsdom `Element` is always defined, so every patch below
+  // still applies exactly as before. Stated because a global stub touching shared setup is how
+  // someone else's proof gets deleted — see the KanbanBoard/IntersectionObserver case.
+  if (typeof Element === "undefined") return;
+
   // Pointer capture + scrollIntoView (Base UI pointer interactions)
   if (!Element.prototype.hasPointerCapture) {
     Element.prototype.hasPointerCapture = () => false;
