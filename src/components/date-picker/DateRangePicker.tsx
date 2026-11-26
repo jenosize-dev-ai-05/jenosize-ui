@@ -168,6 +168,10 @@ export function DateRangePicker(props: DateRangePickerProps) {
     if (commit === "instant" && merged.start != null && merged.end != null) picker.close();
   }
 
+  // Either typed row showing a day its month does not have blocks Apply — see `DatePicker`.
+  const [startImpossible, setStartImpossible] = React.useState(false);
+  const [endImpossible, setEndImpossible] = React.useState(false);
+
   /** One typed row. An incomplete field is ignored and an out-of-bounds date refused — see
    *  `DatePicker`'s `onTypedChange` for both reasons; this is the same rule, per end. */
   function onTypedChange(edge: "start" | "end", next: Date | null) {
@@ -269,7 +273,9 @@ export function DateRangePicker(props: DateRangePickerProps) {
             size="panel"
             dividers={commit === "confirm" ? "line" : "none"}
             aria-label={label ?? t.openRange}
-            footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}
+            footer={
+              commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} disabled={startImpossible || endImpossible} /> : undefined
+            }
           >
             <div className={BODY}>
               {/* Two rows, named — two identical segment triples ("Month, Day, Year" twice) are
@@ -279,6 +285,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                   label={t.startDate}
                   value={picker.draft.start}
                   onValueChange={(next) => onTypedChange("start", next)}
+                  onImpossibleChange={setStartImpossible}
                   format={dateInputFormat}
                   hasTime={hasTime}
                   era={era}
@@ -293,6 +300,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                   label={t.endDate}
                   value={picker.draft.end}
                   onValueChange={(next) => onTypedChange("end", next)}
+                  onImpossibleChange={setEndImpossible}
                   format={dateInputFormat}
                   hasTime={hasTime}
                   era={era}

@@ -1281,15 +1281,18 @@ function DateInputSlotsStory() {
   );
 }
 const DATE_INPUT_LABELS_NOTE =
-  "Each segment announces its own name — “month”, “day”, “year”, and four more once a time format is typed. Arrowing through a date field is spoken entirely in strings the caller never passed in.";
+  "Each segment announces its own name — “month”, “day”, “year”, and four more once a time format is typed. Arrowing through a date field is spoken entirely in strings the caller never passed in — and so is the error a day the month does not have raises (29/02/2027).";
 
 const DATE_INPUT_LABELS_CODE = `import { DateInput, JenosizeUIProvider } from "jenosize-ui";
 
-{/* Seven keys, one per segment. A segment's name is all a screen-reader user has to tell
-    which of three numbers they are editing. */}
+{/* Seven keys, one per segment — a segment's name is all a screen-reader user has to tell
+    which of three numbers they are editing — plus the error for a day the month lacks. */}
 <JenosizeUIProvider
   labels={{
-    dateInput: { month: "เดือน", day: "วัน", year: "ปี", hour: "ชั่วโมง", minute: "นาที", second: "วินาที", dayPeriod: "ช่วงเวลา" },
+    dateInput: {
+      month: "เดือน", day: "วัน", year: "ปี", hour: "ชั่วโมง", minute: "นาที", second: "วินาที", dayPeriod: "ช่วงเวลา",
+      invalidDate: "ไม่มีวันที่นี้",
+    },
   }}
 >
   {children}

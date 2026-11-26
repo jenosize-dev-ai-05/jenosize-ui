@@ -19,6 +19,7 @@ import {
   type Era,
   fromISO,
   getDisp,
+  isImpossibleDate,
   pad,
   parseFormat,
   parsePastedDate,
@@ -29,6 +30,7 @@ import {
   wrap,
 } from "./date-utils";
 import { DATE_INPUT_LABELS, type DateInputLabels } from "./labels";
+import { ImpossibleDateReport } from "./report";
 
 export type DateInputSize = "sm" | "md" | "lg";
 export type { DateOrder, Era, HourCycle, ParsedFormat } from "./date-utils";
@@ -182,9 +184,18 @@ export function DateInput(props: DateInputProps) {
    * Measured: 29/02/2028 typed digit by digit committed 2028-03-01, in CE and พ.ศ. alike. Incomplete is
    * `null`, the same answer an empty segment already gives.
    */
+  function yearPending(): boolean {
+    return buf.current.seg === "year" && buf.current.str.length > 0 && buf.current.str.length < 4;
+  }
+  /** The parts the field is SURE of — a half-typed year is not a year yet, so it judges nothing. */
+  function settled(p: DateParts): DateParts {
+    return yearPending() ? { ...p, year: null } : p;
+  }
+  /** …and `null` for a day the calendar does not have, which the field reports instead of
+   *  repairing — see `isImpossibleDate`. */
   function isoOf(p: DateParts): string | null {
-    const yearPending = buf.current.seg === "year" && buf.current.str.length > 0 && buf.current.str.length < 4;
-    return yearPending ? null : toISO(p, cfg);
+    if (yearPending() || isImpossibleDate(p)) return null;
+    return toISO(p, cfg);
   }
 
   // Sync when a controlled value changes externally (skip if it already matches — including the
@@ -201,12 +212,27 @@ export function DateInput(props: DateInputProps) {
   React.useEffect(() => {
     if (lastFormat.current === format) return;
     lastFormat.current = format;
-    const next = toISO(parts, cfg);
+    const next = isoOf(parts);
     if (next !== (value ?? null)) onValueChange?.(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [format]);
 
-  const { isInvalid, showError } = useFieldValidity(invalid, error);
+  // An impossible date is the FIELD's own finding, so it is invalid whatever the caller says — and it
+  // says why with `labels.invalidDate`, unless the caller already passed an `error` (theirs is the
+  // more specific statement, the same precedence every label cascade in the library follows).
+  const impossible = isImpossibleDate(settled(parts));
+  const callerError = error != null && error !== "" ? error : undefined;
+  const shownError = callerError ?? (impossible ? t.invalidDate : undefined);
+  const { isInvalid, showError } = useFieldValidity(invalid || impossible, shownError);
+
+  // A host that has to act on it (DatePicker disables Apply) hears about it through an internal
+  // context — the public signal is the `null` value plus the invalid field, like `badInput`.
+  const report = React.useContext(ImpossibleDateReport);
+  React.useEffect(() => {
+    if (report == null) return;
+    report(impossible);
+    return () => report(false);
+  }, [report, impossible]);
 
   // Explicit ids for the hint/error so the SEGMENTS can be described by them — see the
   // `aria-describedby` note on the segment below, and `FieldFrameProps.messageId`.
@@ -248,28 +274,24 @@ export function DateInput(props: DateInputProps) {
   function typeDigit(seg: SegName, index: number, digit: number) {
     if (seg === "dayPeriod") return; // AM/PM is set via letter/arrow, not digits
     if (buf.current.seg !== seg) buf.current = { seg, str: "" };
-    const { lo, hi } = dispBounds(seg, parts, cfg);
-
     if (seg === "year") {
       const str = (buf.current.str + String(digit)).slice(-4);
       buf.current.str = str;
-      // Store the CE-clamped value (display driven by the buffer while typing).
-      //
-      // The DAY is preserved until the year is finished. `setDisp("year")` re-clamps the day to
-      // `daysInMonth(year, month)` — correct once the year is known, destructive on every keystroke
-      // of one being typed: retyping the year of 2024-02-29 commits year `2` first, that clamps to
-      // `yearMin` (not a leap year), the day silently becomes 28, and the remaining digits restore
-      // 2024 over a date the user never entered. Feb 29 is exactly the value someone retypes the
-      // year of. The clamp still runs on the 4th digit, so a finished non-leap year (2023) does
-      // pull Feb 29 down to 28.
-      const next = setDisp("year", parts, cfg, Number(str));
-      update(str.length < 4 ? { ...next, day: parts.day } : next);
+      // Store the CE-clamped value (display driven by the buffer while typing). The day is left
+      // alone — a finished non-leap year under 29/02 is reported as impossible, not pulled to 28.
+      update(setDisp("year", parts, cfg, Number(str)));
       if (str.length >= 4) {
         buf.current = { seg: null, str: "" };
         focusSeg(index + 1);
       }
       return;
     }
+
+    // The DAY types against 31, never the month's length: with Feb 2027 already set, a `29` bounded
+    // at 28 overflowed into a bare `9` — the same silent rewrite as a clamp, one keystroke earlier.
+    // A day that does not fit its month is reported instead (`isImpossibleDate`).
+    const { lo, hi: segHi } = dispBounds(seg, parts, cfg);
+    const hi = seg === "day" ? 31 : segHi;
 
     // 2-digit numeric segments (month/day/hour/minute/second)
     let str = buf.current.str + String(digit);
@@ -297,6 +319,9 @@ export function DateInput(props: DateInputProps) {
       } else {
         setSeg(seg, delta > 0 ? lo : hi);
       }
+    } else if (cur > hi) {
+      // An impossible day (31 in April) steps back INTO the month rather than wrapping from 31.
+      setSeg(seg, delta > 0 ? lo : hi);
     } else if (seg === "year") {
       setSeg("year", clamp(cur + delta, lo, hi));
     } else {
@@ -431,7 +456,7 @@ export function DateInput(props: DateInputProps) {
       required={required}
       hideRequiredIndicator={hideRequiredIndicator}
       hint={hint}
-      error={error}
+      error={shownError}
       isInvalid={isInvalid}
       showError={showError}
       size={size}

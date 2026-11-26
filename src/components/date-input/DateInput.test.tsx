@@ -546,14 +546,18 @@ describe("DateInput — retyping the year keeps Feb 29", () => {
     expect(onValueChange).toHaveBeenLastCalledWith("2024-02-29");
   });
 
-  it("still clamps Feb 29 down when the finished year is NOT a leap year", async () => {
-    // The clamp itself is correct once the year is settled — 2023-02-29 does not exist.
-    render(<DateInput label="Due" defaultValue="2024-02-29" />);
+  it("REPORTS Feb 29 of a finished non-leap year — never pulls it to 28", () => {
+    // It used to clamp: finishing 2023 under 29/02 turned the 29 into 28, rewriting a segment the
+    // user had already typed while they were looking at another one.
+    const onValueChange = vi.fn();
+    render(<DateInput label="Due" defaultValue="2024-02-29" onValueChange={onValueChange} />);
 
     typeInto("Year", ["2", "0", "2", "3"]);
 
     expect(seg("Year")).toHaveAttribute("aria-valuenow", "2023");
-    expect(seg("Day")).toHaveAttribute("aria-valuenow", "28");
+    expect(seg("Day")).toHaveAttribute("aria-valuenow", "29");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(seg("Day")).toHaveAccessibleDescription("Enter a valid date");
   });
 });
 
@@ -582,5 +586,84 @@ describe("DateInput — a half-typed year is not a value", () => {
     typeInto("Year", ["2", "8"]);
     expect(seg("Year")).toHaveAttribute("aria-valuenow", "2028");
     expect(seg("Day")).toHaveAttribute("aria-valuenow", "14");
+  });
+});
+
+describe("DateInput — a day the month does not have is reported, never repaired", () => {
+  it("29/02 of a non-leap year: digits stay, value is null, the field says why", () => {
+    const onValueChange = vi.fn();
+    const { container } = render(<DateInput label="Due" format="dd/MM/yyyy" era="be" name="due" onValueChange={onValueChange} />);
+    typeInto("Day", ["2", "9"]);
+    typeInto("Month", ["0", "2"]);
+    typeInto("Year", ["2", "5", "7", "0"]); // 2027
+
+    expect(screen.getAllByRole("spinbutton").map((s) => s.textContent)).toEqual(["29", "02", "2570"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+    expect(container.querySelector<HTMLInputElement>('input[name="due"]')?.value).toBe("");
+  });
+
+  it("a shorter month under a typed 31 keeps the 31 (no year needed — no year has 31/04)", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Due" format="dd/MM/yyyy" onValueChange={onValueChange} />);
+    typeInto("Day", ["3", "1"]);
+    typeInto("Month", ["0", "4"]);
+    expect(seg("Day")).toHaveAttribute("aria-valuenow", "31");
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+    typeInto("Year", ["2", "0", "2", "6"]);
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("types the day against 31, not the month — `29` under Feb 2027 is not split into `9`", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2027-02-10" />);
+    typeInto("Day", ["2", "9"]);
+    expect(seg("Day")).toHaveAttribute("aria-valuenow", "29");
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+  });
+
+  it("does not judge 29/02 while the year is still being typed", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" />);
+    typeInto("Day", ["2", "9"]);
+    typeInto("Month", ["0", "2"]);
+    typeInto("Year", ["2", "0", "2"]);
+    expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
+  });
+
+  it("fixing the day clears it and emits the date", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2027-02-10" onValueChange={onValueChange} />);
+    typeInto("Day", ["3", "0"]);
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+    typeInto("Day", ["2", "8"]);
+    expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
+    expect(onValueChange).toHaveBeenLastCalledWith("2027-02-28");
+  });
+
+  it("a caller's `error` wins over the field's own message, and `labels` translates it", () => {
+    const { unmount } = render(<DateInput label="Due" defaultValue="2027-02-10" error="Pick a weekday" />);
+    typeInto("Day", ["3", "0"]);
+    expect(screen.getByText("Pick a weekday")).toBeInTheDocument();
+    expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
+    unmount();
+
+    render(<DateInput label="Due" defaultValue="2027-02-10" labels={{ invalidDate: "ไม่มีวันที่นี้" }} />);
+    typeInto("Day", ["3", "0"]);
+    expect(screen.getByText("ไม่มีวันที่นี้")).toBeInTheDocument();
+  });
+
+  it("an impossible paste is reported the same way, not pulled into the month", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Due" onValueChange={onValueChange} />);
+    pasteInto("Month", "2027-02-30");
+    expect(seg("Day")).toHaveAttribute("aria-valuenow", "30");
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+  });
+
+  it("an arrow from an impossible day steps back INTO the month", () => {
+    render(<DateInput label="Due" defaultValue="2027-04-30" />);
+    typeInto("Day", ["3", "1"]);
+    fireEvent.keyDown(seg("Day"), { key: "ArrowDown" });
+    expect(seg("Day")).toHaveAttribute("aria-valuenow", "30");
+    expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
   });
 });

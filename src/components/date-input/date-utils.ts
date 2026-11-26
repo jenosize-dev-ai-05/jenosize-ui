@@ -176,10 +176,29 @@ function tryParseFormat(format: string): ParsedFormat | null {
 // ── primitive helpers ───────────────────────────────────────────────────────
 
 /** Days in a month (1-based). Falls back to a leap year (2000) when the year is
- *  unknown, so Feb still allows 29. Returns 31 when the month is unknown. */
+ *  unknown, so Feb still allows 29. Returns 31 when the month is unknown.
+ *  `setFullYear`, never the constructor: `new Date(y, …)` maps 0–99 to 1900–1999. */
 export function daysInMonth(year: number | null, month: number | null): number {
   if (month == null) return 31;
-  return new Date(year ?? 2000, month, 0).getDate();
+  const d = new Date(2000, 0, 1);
+  d.setFullYear(year ?? 2000, month, 0);
+  return d.getDate();
+}
+
+/**
+ * A day the calendar does not have — 29/02 of a non-leap year, 31/04, 30/02 in any year.
+ *
+ * The field REPORTS this instead of repairing it. It used to clamp the day down the moment another
+ * segment made it impossible (finish the year of 29/02/2027 and the 29 became 28; pick April under a
+ * 31 and it became 30), which rewrote a segment the user had already typed, silently, while they
+ * were looking at a different one. Now the digits stay as typed, the value is `null` and the field is
+ * invalid — the same answer `<input type="date">` gives (`value === ""`, `validity.badInput`).
+ *
+ * An unknown year is judged as a leap year (see {@link daysInMonth}), so 29/02 is not flagged
+ * before the year exists — but 30/02 and 31/04 are, because no year rescues them.
+ */
+export function isImpossibleDate(p: DateParts): boolean {
+  return p.month != null && p.day != null && p.day > daysInMonth(p.year, p.month);
 }
 
 export function pad(n: number, len: number): string {
@@ -366,13 +385,13 @@ export function parsePastedDate(text: string, cfg: DateConfig): PastedDate | nul
   return Object.keys(out).length > 0 ? out : null;
 }
 
-/** Merge a parsed paste onto the current parts, applying exactly the clamps typing
- *  applies: the year to `min`/`max`, then the day to the resulting month's length.
- *  So a paste can never reach a state the keyboard could not. */
+/** Merge a parsed paste onto the current parts, applying exactly the clamp typing
+ *  applies: the year to `min`/`max`. So a paste can never reach a state the keyboard
+ *  could not. The day is NOT pulled into the month — an impossible date stays visible
+ *  and invalid ({@link isImpossibleDate}), exactly as it does when typed. */
 export function applyPastedDate(p: DateParts, parsed: PastedDate, cfg: DateConfig): DateParts {
   const next: DateParts = { ...p, ...parsed };
   if (next.year != null) next.year = clamp(next.year, cfg.yearMin, cfg.yearMax);
-  if (next.day != null) next.day = clamp(next.day, 1, daysInMonth(next.year, next.month));
   return next;
 }
 
@@ -445,9 +464,8 @@ export function setDisp(seg: SegName, p: DateParts, cfg: DateConfig, v: number |
   const next = { ...p };
   switch (seg) {
     case "month": {
+      // The day is NOT re-clamped to a shorter month — see `isImpossibleDate`.
       next.month = v;
-      // Re-clamp the day to the (possibly shorter) new month.
-      if (next.day != null) next.day = clamp(next.day, 1, daysInMonth(next.year, next.month));
       break;
     }
     case "day": {
@@ -461,7 +479,7 @@ export function setDisp(seg: SegName, p: DateParts, cfg: DateConfig, v: number |
         const ce = v - (cfg.era === "be" ? BE_OFFSET : 0);
         next.year = clamp(ce, cfg.yearMin, cfg.yearMax);
       }
-      if (next.day != null) next.day = clamp(next.day, 1, daysInMonth(next.year, next.month));
+      // The day is NOT re-clamped to the new year (29/02 → a non-leap year) — see `isImpossibleDate`.
       break;
     }
     case "hour": {

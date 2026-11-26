@@ -17,6 +17,9 @@ export const DATE_INPUT_LABELS = {
   minute: "Minute",
   second: "Second",
   dayPeriod: "AM/PM",
+  /** The error under the field when its segments name a day the month does not have — 29/02/2027,
+   *  31/04. The digits stay as typed; a caller's own `error` still wins. */
+  invalidDate: "Enter a valid date",
 } satisfies LabelTable;
 
 export type DateInputLabels = LabelOverrides<typeof DATE_INPUT_LABELS>;

@@ -229,6 +229,10 @@ export function DatePicker(props: DatePickerProps) {
    * An out-of-bounds date is REFUSED rather than absorbed (see `clampToBounds`): `DateInput`'s own
    * `min`/`max` clamp the year segment only, so a complete wrong date really does arrive here.
    */
+  // The typed row is showing a day its month does not have (29/02/2027). It emits `null`, so the
+  // draft stays where it was — and Apply would then confirm THAT under a row that is visibly red.
+  const [typedImpossible, setTypedImpossible] = React.useState(false);
+
   function onTypedChange(next: Date | null) {
     if (next == null) return;
     const allowed = clampToBounds(next, min, max, disabledDates);
@@ -362,12 +366,13 @@ export function DatePicker(props: DatePickerProps) {
             size="panel"
             dividers={commit === "confirm" ? "line" : "none"}
             aria-label={label ?? t.openCalendar}
-            footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} /> : undefined}
+            footer={commit === "confirm" ? () => <ApplyRow onCancel={picker.close} onApply={picker.apply} disabled={typedImpossible} /> : undefined}
           >
             <div className={BODY}>
               <TypedRow
                 value={picker.draft}
                 onValueChange={onTypedChange}
+                onImpossibleChange={setTypedImpossible}
                 format={dateInputFormat}
                 hasTime={hasTime}
                 era={era}

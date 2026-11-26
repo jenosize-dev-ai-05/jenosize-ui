@@ -295,6 +295,49 @@ describe("DatePicker — the typed row", () => {
     expect([committed.getFullYear(), committed.getMonth(), committed.getDate()]).toEqual([2028, 1, 29]);
   });
 
+  it("typing Feb 29 of a NON-leap year shows it invalid in the row and blocks Apply", async () => {
+    // The row is the library's own control, so the library reports it: the digits stay as typed,
+    // the grid and the draft do not move, and Apply cannot confirm the old draft under a red row.
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<DatePicker label="D" era="be" defaultMonth={AUG} dateInputFormat="dd/MM/yyyy" commit="confirm" onValueChange={onValueChange} />);
+    await openPopover(user);
+
+    const [day, monthSeg, yearSeg] = screen.getAllByRole("spinbutton");
+    await user.click(day!);
+    await user.keyboard("29");
+    await user.click(monthSeg!);
+    await user.keyboard("02");
+    await user.click(yearSeg!);
+    await user.keyboard("2570");
+
+    expect(screen.getAllByRole("spinbutton").map((s) => s.textContent)).toEqual(["29", "02", "2570"]);
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+
+    // Fixing the day re-enables it, and Apply commits what the row now says.
+    await user.click(screen.getAllByRole("spinbutton")[0]!);
+    await user.keyboard("28");
+    expect(screen.getByRole("button", { name: "Apply" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    const committed = onValueChange.mock.calls.at(-1)?.[0] as Date;
+    expect([committed.getFullYear(), committed.getMonth(), committed.getDate()]).toEqual([2027, 1, 28]);
+  });
+
+  it("DateRangePicker: an impossible END blocks Apply too", async () => {
+    const user = userEvent.setup();
+    render(<DateRangePicker label="R" defaultMonth={AUG} dateInputFormat="dd/MM/yyyy" commit="confirm" />);
+    await openPopover(user);
+
+    const segs = screen.getAllByRole("spinbutton");
+    await user.click(segs[3]!);
+    await user.keyboard("31");
+    await user.click(segs[4]!);
+    await user.keyboard("04");
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+  });
+
   it("a typed date OUTSIDE `min`/`max` is refused, not absorbed", async () => {
     // `DateInput`'s own `min`/`max` clamp the YEAR segment only (its spec says so), so a complete
     // out-of-range date really does reach us. Trusting the field here would leave the trigger printing

@@ -108,7 +108,7 @@ export function Appointment() {
 - **focus (segment)** — the focused segment highlights with `--color-bg-brand-solid` fill + `--color-fg-white` text and bumps to `font-medium` (UUI 1:1); the caret is transparent (segments are spinbuttons, not text carets).
 - **focus-within (field)** — the shell shows a 2px ring `--color-focus-ring` (`--color-focus-ring-error` in error).
 - **empty / placeholder** — unfilled segments show `MM`/`DD`/`YYYY` (and `--`/`AM` for time) in `--color-text-quaternary` (uppercase). Separators (`/`, `,`, `:`) render one stop lighter in `--color-fg-quaternary`.
-- **min/max** — the year segment clamps to the min/max years; day rolls within the month's length; month wraps 1↔12; hour/minute/second wrap within their range.
+- **min/max** — the year segment clamps to the min/max years; day rolls within the month's length (an impossible day steps back INTO the month); month wraps 1↔12; hour/minute/second wrap within their range.
 - **overflow (long formats)** — a long format (date + time + seconds + AM/PM) can exceed a bounded field; the segment row always scrolls horizontally (`min-w-0 overflow-x-auto`, native scrollbar hidden) with a top/edge fade (`useScrollFade`) instead of spilling past the border. The shell keeps its ring/border crisp (the fade masks only the inner segment row).
 - **disabled** — fades via `opacity-50` + `cursor-not-allowed`; segments are not focusable.
 - **error** — red border/ring; `Field.Error` uses `--color-text-error-primary`; required `*` turns red.
@@ -129,7 +129,7 @@ Segments are `spinbutton`s, not text inputs, so paste/copy are handled explicitl
 | `03/15/24` (2-digit year)               | **rejected**                                                          | the year segment is 4-digit; guessing a century is worse than doing nothing                                             |
 | `March 15`, `next tuesday`              | **rejected**                                                          | no month-name/natural-language parsing (see _Fixed by design_)                                                          |
 
-Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order and only swapped when that reading is **impossible** and the swap is the single valid one (`15/03/2024` in an `mdy` field is Mar 15 — month 15 cannot exist); a valid ordered reading is never second-guessed. A bare `01:30` is 1 AM even in a 12-hour field — the period is never guessed. A pasted value **clamps exactly as typing clamps** (i.e. the year segment against `min`/`max`), so paste can never reach a state the keyboard could not.
+Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order and only swapped when that reading is **impossible** and the swap is the single valid one (`15/03/2024` in an `mdy` field is Mar 15 — month 15 cannot exist); a valid ordered reading is never second-guessed. A bare `01:30` is 1 AM even in a 12-hour field — the period is never guessed. A pasted value **clamps exactly as typing clamps** (i.e. the year segment against `min`/`max`), so paste can never reach a state the keyboard could not — and an impossible pasted day (`2027-02-30`) is reported, not pulled into the month, exactly as a typed one is.
 
 **Copy (⌘C / Ctrl+C)** writes the canonical ISO value, not the localised segment text — a date copied out of a `พ.ศ.` + `DD/MM` field pastes back as the same day into a `ค.ศ.` + `MM/DD` one. An incomplete field has no canonical value, so it copies nothing.
 
@@ -160,6 +160,27 @@ Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order an
 - Keydowns carrying `metaKey`/`ctrlKey`/`altKey` are ignored, so OS/browser chords keep working (⌘1 switches tab instead of typing a `1`) and ⌘C/⌘V reach the clipboard handlers.
 - The segment group carries `aria-label` from `label`; a hidden `<input>` holds the ISO value for form submission and validity, wired through Base UI `Field`.
 - `aria-invalid`, `Field.Description`, and `Field.Error` come from Field.
+
+## An impossible date is reported, never repaired
+
+A day its month does not have — **29/02 of a non-leap year, 31/04, 30/02** — keeps the digits exactly
+as typed, emits `null`, empties the hidden form input, and turns the field invalid with
+`labels.invalidDate` (default `"Enter a valid date"`) in the error slot. A caller's own `error` still
+wins. This is the answer `<input type="date">` gives (`value === ""` plus `validity.badInput`).
+
+It used to **clamp**: finishing the year 2027 under 29/02 turned the 29 into a 28, and picking April
+under a 31 turned it into a 30 — a rewrite of a segment the user had already typed, while they were
+looking at a different one. Three rules keep it from coming back:
+
+- the day segment TYPES against 31, never the month's length (bounded by Feb 2027, `29` overflowed
+  into a bare `9` — the same rewrite, one keystroke earlier);
+- a half-typed year judges nothing (29/02 is not flagged while `202` is still being typed), and emits
+  `null` rather than a 1–3 digit year — `new Date(2, 1, 29)` is 1902-03-01;
+- a value that is not a date is never emitted: `new Date("2027-02-29")` is Mar 1 in V8, so an
+  impossible ISO string would hand the original bug to every consumer.
+
+Inside `DatePicker`/`DateRangePicker` the typed row shows the same error, the draft and grid stay
+put, and **Apply is disabled** until the row names a real day.
 
 ## Fixed by design
 
