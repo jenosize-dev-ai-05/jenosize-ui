@@ -95,6 +95,23 @@ describe("fromDateInputValue", () => {
     expect(fromDateInputValue("14:30")).toBeNull();
     expect(fromDateInputValue("not-a-date")).toBeNull();
   });
+
+  it("is null for a day the calendar does not have — never rolled into the next month", () => {
+    // `new Date(2027, 1, 29)` is a VALID Mar 1, so `isValid` alone let these through.
+    expect(fromDateInputValue("2027-02-29")).toBeNull();
+    expect(fromDateInputValue("2026-04-31")).toBeNull();
+    expect(fromDateInputValue("2026-13-01")).toBeNull();
+    const leap = fromDateInputValue("2028-02-29");
+    expect([leap?.getFullYear(), leap?.getMonth(), leap?.getDate()]).toEqual([2028, 1, 29]);
+  });
+
+  it("keeps a year below 100 as written — not 1900 + it", () => {
+    // The constructor maps 0–99 to 1900–1999: `0002-02-29` became 1902-03-01, which is how a
+    // half-typed year turned a typed Feb 29 into Mar 1 inside DatePicker.
+    const d = fromDateInputValue("0002-06-15");
+    expect([d?.getFullYear(), d?.getMonth(), d?.getDate()]).toEqual([2, 5, 15]);
+    expect(fromDateInputValue("0002-02-29")).toBeNull();
+  });
 });
 
 describe("toDateInputBound / toFormValue", () => {

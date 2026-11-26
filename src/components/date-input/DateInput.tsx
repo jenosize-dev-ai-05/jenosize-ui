@@ -169,9 +169,28 @@ export function DateInput(props: DateInputProps) {
   const isControlled = value !== undefined;
   const [parts, setParts] = React.useState<DateParts>(() => fromISO(value ?? defaultValue));
 
-  // Sync when a controlled value changes externally (skip if it already matches).
+  // Per-segment digit buffer for multi-digit entry with auto-advance.
+  const buf = React.useRef<{ seg: SegName | null; str: string }>({ seg: null, str: "" });
+
+  /**
+   * The value the field currently STANDS for — `toISO`, except `null` while a year is half-typed.
+   *
+   * A 1–3 digit year is not a year, it is the start of one. Emitting it shipped every typed date
+   * through `0002-…`, `0020-…`, `0202-…` on its way to `2026-…`, and a parent that turned those into a
+   * `Date` (DatePicker does) got `new Date(2, 1, 29)` — which JS reads as 1902, a non-leap year — so
+   * Feb 29 came back as Mar 1 and the sync effect below wrote that over the segments the user typed.
+   * Measured: 29/02/2028 typed digit by digit committed 2028-03-01, in CE and พ.ศ. alike. Incomplete is
+   * `null`, the same answer an empty segment already gives.
+   */
+  function isoOf(p: DateParts): string | null {
+    const yearPending = buf.current.seg === "year" && buf.current.str.length > 0 && buf.current.str.length < 4;
+    return yearPending ? null : toISO(p, cfg);
+  }
+
+  // Sync when a controlled value changes externally (skip if it already matches — including the
+  // `null` a half-typed year echoes back, which must not wipe the digits being typed).
   React.useEffect(() => {
-    if (isControlled && value !== toISO(parts, cfg)) setParts(fromISO(value));
+    if (isControlled && value !== isoOf(parts)) setParts(fromISO(value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
@@ -206,9 +225,6 @@ export function DateInput(props: DateInputProps) {
     second: React.useRef<HTMLDivElement>(null),
     dayPeriod: React.useRef<HTMLDivElement>(null),
   };
-  // Per-segment digit buffer for multi-digit entry with auto-advance.
-  const buf = React.useRef<{ seg: SegName | null; str: string }>({ seg: null, str: "" });
-
   function update(next: DateParts) {
     // Always advance the local display buffer, even when controlled: a partial edit
     // emits toISO(next)===null, so a controlled parent keeps value=null and the sync
@@ -216,7 +232,7 @@ export function DateInput(props: DateInputProps) {
     // digits — losing keyboard entry from an empty/incomplete controlled field. The
     // effect still reconciles a genuinely-external value change (toISO(parts)!==value).
     setParts(next);
-    onValueChange?.(toISO(next, cfg));
+    onValueChange?.(isoOf(next));
   }
 
   function focusSeg(index: number) {
@@ -388,7 +404,7 @@ export function DateInput(props: DateInputProps) {
    *  copied out of a พ.ศ. / DD-MM field pastes back as the same day into a ค.ศ. / MM-DD
    *  one. An incomplete field has no canonical value, so it copies nothing. */
   function onCopy(e: React.ClipboardEvent<HTMLDivElement>) {
-    const iso = toISO(parts, cfg);
+    const iso = isoOf(parts);
     if (iso == null) return;
     e.preventDefault();
     e.clipboardData.setData("text/plain", iso);
@@ -483,7 +499,7 @@ export function DateInput(props: DateInputProps) {
           })}
         </div>
 
-        <Field.Control type="hidden" name={name} required={required} value={toISO(parts, cfg) ?? ""} readOnly />
+        <Field.Control type="hidden" name={name} required={required} value={isoOf(parts) ?? ""} readOnly />
       </FieldShell>
     </FieldFrame>
   );

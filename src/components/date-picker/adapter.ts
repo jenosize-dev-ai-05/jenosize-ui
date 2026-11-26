@@ -49,13 +49,21 @@ export function toDateInputValue(d: Date | null | undefined, hasTime: boolean): 
  * `null` for an incomplete field — which is what makes "typing a partial date does nothing to the
  * grid" fall out rather than needing a rule: `DateInput` emits `null` until every segment it renders
  * is filled, and this passes that through.
+ *
+ * `null` too for a day the calendar does not have (`2027-02-29`, `2026-04-31`). The `Date` constructor
+ * does not reject those — it ROLLS them forward into the next month, and the result is a perfectly
+ * valid Mar 1 — so the only honest check is reading the fields back. And the year goes in through
+ * `setFullYear`, never the constructor: `new Date(2, 1, 29)` is 1902, because the constructor maps
+ * 0–99 to 1900–1999.
  */
 export function fromDateInputValue(iso: string | null | undefined): Date | null {
   if (iso == null || iso === "") return null;
   const parts = fromISO(iso);
   if (parts.year == null || parts.month == null || parts.day == null) return null;
-  const d = new Date(parts.year, parts.month - 1, parts.day, parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0, 0);
-  return isValid(d) ? d : null;
+  const d = new Date(2000, 0, 1, parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0, 0);
+  d.setFullYear(parts.year, parts.month - 1, parts.day);
+  if (!isValid(d)) return null;
+  return d.getFullYear() === parts.year && d.getMonth() === parts.month - 1 && d.getDate() === parts.day ? d : null;
 }
 
 /** A `Date` bound → the ISO date string `<DateInput>`'s `min`/`max` take. Same local-fields rule. */

@@ -556,3 +556,31 @@ describe("DateInput — retyping the year keeps Feb 29", () => {
     expect(seg("Day")).toHaveAttribute("aria-valuenow", "28");
   });
 });
+
+describe("DateInput — a half-typed year is not a value", () => {
+  it("emits null until the 4th digit, then the date", () => {
+    // Emitting `0002-02-29` on the first digit is what let DatePicker turn it into 1902-03-01 and
+    // write Mar 1 back over the segments.
+    const onValueChange = vi.fn();
+    render(<DateInput label="Due" format="dd/MM/yyyy" onValueChange={onValueChange} />);
+    typeInto("Day", ["2", "9"]);
+    typeInto("Month", ["0", "2"]);
+    onValueChange.mockClear();
+
+    typeInto("Year", ["2", "0", "2"]);
+    expect(onValueChange.mock.calls.map((c) => c[0])).toEqual([null, null, null]);
+    typeInto("Year", ["8"]);
+    expect(onValueChange).toHaveBeenLastCalledWith("2028-02-29");
+  });
+
+  it("a controlled parent echoing that null does not wipe the digits being typed", () => {
+    render(<Controlled initial="2026-02-14" />);
+    typeInto("Year", ["2", "0"]);
+    expect(seg("Year")).toHaveTextContent("0020");
+    expect(seg("Month")).toHaveTextContent("02");
+    expect(seg("Day")).toHaveTextContent("14");
+    typeInto("Year", ["2", "8"]);
+    expect(seg("Year")).toHaveAttribute("aria-valuenow", "2028");
+    expect(seg("Day")).toHaveAttribute("aria-valuenow", "14");
+  });
+});

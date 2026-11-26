@@ -265,6 +265,36 @@ describe("DatePicker — the typed row", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["CE", "ce", "2028"],
+    ["พ.ศ.", "be", "2571"],
+  ] as const)("typing Feb 29 of a leap year (%s) commits Feb 29 — not Mar 1", async (_, era, year) => {
+    // The first year digit used to emit `0002-02-29`; `new Date(2, 1, 29)` is 1902-03-01 and that
+    // draft was written back over the segments, so the field read 01/03 before the year was done.
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<DatePicker label="D" era={era} defaultMonth={AUG} dateInputFormat="dd/MM/yyyy" commit="confirm" onValueChange={onValueChange} />);
+    await openPopover(user);
+
+    const [day, monthSeg, yearSeg] = screen.getAllByRole("spinbutton");
+    await user.click(day!);
+    await user.keyboard("29");
+    await user.click(monthSeg!);
+    await user.keyboard("02");
+    await user.click(yearSeg!);
+    await user.keyboard(year);
+
+    expect(
+      screen
+        .getAllByRole("spinbutton")
+        .slice(0, 2)
+        .map((s) => s.textContent)
+    ).toEqual(["29", "02"]);
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    const committed = onValueChange.mock.calls.at(-1)?.[0] as Date;
+    expect([committed.getFullYear(), committed.getMonth(), committed.getDate()]).toEqual([2028, 1, 29]);
+  });
+
   it("a typed date OUTSIDE `min`/`max` is refused, not absorbed", async () => {
     // `DateInput`'s own `min`/`max` clamp the YEAR segment only (its spec says so), so a complete
     // out-of-range date really does reach us. Trusting the field here would leave the trigger printing

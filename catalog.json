@@ -1459,7 +1459,7 @@
                 "prop": "onValueChange",
                 "type": "(value: string | null) => void",
                 "default": "—",
-                "description": "Fires with the ISO string (or null while incomplete). Always Gregorian."
+                "description": "Fires with the ISO string (or null while incomplete — a year with fewer than 4 digits typed counts as incomplete). Always Gregorian."
               },
               {
                 "prop": "min / max",
