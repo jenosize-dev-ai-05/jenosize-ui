@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.2 — 2026-11-26
+
+### Bug Fixes
+
+- an impossible day is REPORTED, never repaired — 29/02/2027 stays 29 and says why
+
 ## v0.3.1 — 2026-11-26
 
 ### Features
