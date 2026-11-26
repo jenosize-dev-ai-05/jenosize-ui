@@ -440,11 +440,13 @@ describe("DateInput — clipboard", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
-  it("clamps an out-of-range paste exactly as typing clamps", () => {
+  it("reports an out-of-range paste exactly as typing reports it — the date is kept", () => {
     const onValueChange = vi.fn();
     render(<DateInput label="Date" min="2024-01-01" onValueChange={onValueChange} />);
     pasteInto("Month", "2019-05-01");
-    expect(onValueChange).toHaveBeenLastCalledWith("2024-05-01");
+    expect(seg("Year")).toHaveTextContent("2019");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByText("Enter a date on or after 01/01/2024")).toBeInTheDocument();
   });
 
   it("⌘C copies the canonical ISO value, not the localised display text", () => {
@@ -474,27 +476,60 @@ function typeSeg(name: string, keys: string[]) {
 }
 
 describe("DateInput — what `min`/`max` actually bound", () => {
-  it("clamps the YEAR segment against `min`", () => {
+  it("an earlier YEAR is kept as typed and reported, never pulled up to `min`", () => {
     const onValueChange = vi.fn();
     render(<DateInput aria-label="Check out" min="2026-08-10" onValueChange={onValueChange} />);
     typeSeg("month", ["0", "8"]);
     typeSeg("day", ["1", "5"]);
     typeSeg("year", ["2", "0", "2", "0"]);
-    // 2020 is clamped up to the bound's year.
-    expect(onValueChange.mock.calls.at(-1)?.[0]).toBe("2026-08-15");
+    expect(seg("Year")).toHaveTextContent("2020");
+    expect(onValueChange.mock.calls.at(-1)?.[0]).toBeNull();
+    expect(screen.getByText("Enter a date on or after 08/10/2026")).toBeInTheDocument();
   });
 
-  it("does NOT bound the full date — a same-year earlier day is accepted", () => {
-    // Pinned deliberately, because docs/components/date-input.md used to recommend binding an end
-    // field's `min` to the start value as a range composition. That only rejects an earlier YEAR;
-    // the common check-in/check-out case (same year, earlier day) passes straight through. If this
-    // assertion ever flips, the "Fixed by design" note in that doc has to change with it.
+  it("bounds the FULL date — a same-year earlier day is reported too", () => {
+    // This used to pass straight through (only the year was bounded), which is what made `min` =
+    // the start value a broken range composition for the common check-in/check-out case.
     const onValueChange = vi.fn();
     render(<DateInput aria-label="Check out" min="2026-08-10" onValueChange={onValueChange} />);
     typeSeg("month", ["0", "8"]);
     typeSeg("day", ["0", "5"]);
     typeSeg("year", ["2", "0", "2", "6"]);
-    expect(onValueChange.mock.calls.at(-1)?.[0]).toBe("2026-08-05");
+    expect(onValueChange.mock.calls.at(-1)?.[0]).toBeNull();
+    expect(screen.getByText("Enter a date on or after 08/10/2026")).toBeInTheDocument();
+  });
+
+  it("the bound itself is in range, on both sides", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput aria-label="Stay" min="2026-08-10" max="2026-08-20" onValueChange={onValueChange} />);
+    typeSeg("month", ["0", "8"]);
+    typeSeg("day", ["2", "0"]);
+    typeSeg("year", ["2", "0", "2", "6"]);
+    expect(onValueChange.mock.calls.at(-1)?.[0]).toBe("2026-08-20");
+    typeSeg("day", ["2", "1"]);
+    expect(onValueChange.mock.calls.at(-1)?.[0]).toBeNull();
+    expect(screen.getByText("Enter a date between 08/10/2026 and 08/20/2026")).toBeInTheDocument();
+  });
+
+  it("names the bound in the field's own format and era", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" era="be" max="2026-12-31" defaultValue="2027-01-05" />);
+    expect(seg("Year")).toHaveTextContent("2570");
+    expect(screen.getByText("Enter a date on or before 31/12/2569")).toBeInTheDocument();
+  });
+
+  it("a date-only bound admits any time on its own day", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="At" format="dd/MM/yyyy HH:mm" max="2026-08-20" defaultValue="2026-08-20T09:00" onValueChange={onValueChange} />);
+    typeInto("Hour", ["2", "3"]);
+    expect(onValueChange).toHaveBeenLastCalledWith("2026-08-20T23:00");
+    expect(screen.queryByText(/Enter a date/)).not.toBeInTheDocument();
+  });
+
+  it("`outOfRange` is translatable, and called with the formatted bounds", () => {
+    render(
+      <DateInput label="Due" format="dd/MM/yyyy" min="2026-01-01" defaultValue="2025-06-01" labels={{ outOfRange: ({ min }) => `ต้องไม่ก่อน ${min ?? ""}` }} />
+    );
+    expect(screen.getByText("ต้องไม่ก่อน 01/01/2026")).toBeInTheDocument();
   });
 });
 
@@ -665,5 +700,108 @@ describe("DateInput — a day the month does not have is reported, never repaire
     fireEvent.keyDown(seg("Day"), { key: "ArrowDown" });
     expect(seg("Day")).toHaveAttribute("aria-valuenow", "30");
     expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
+  });
+});
+
+describe("DateInput — a segment out of its own range is reported, never rewritten", () => {
+  it("month 13 stays 13", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2026-05-10" onValueChange={onValueChange} />);
+    typeInto("Month", ["1", "3"]);
+    expect(seg("Month")).toHaveTextContent("13");
+    expect(seg("Month")).toHaveAttribute("aria-valuenow", "13");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+  });
+
+  it("day 32 stays 32, and 00 is reported rather than left blank", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2026-05-10" />);
+    typeInto("Day", ["3", "2"]);
+    expect(seg("Day")).toHaveTextContent("32");
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+    typeInto("Day", ["0", "0"]);
+    expect(seg("Day")).toHaveTextContent("00");
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+  });
+
+  it("a lone 0 is still the start of 01–09, not an error", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2026-05-10" />);
+    typeInto("Day", ["0"]);
+    expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
+  });
+
+  it("an overflowing second digit no longer restarts the segment", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2026-05-10" />);
+    typeInto("Month", ["1", "5"]);
+    // Was: `5` (the overflow restarted on the latest digit) — a silent rewrite.
+    expect(seg("Month")).toHaveTextContent("15");
+  });
+
+  it("a พ.ศ. year below 544 is no CE year at all — reported, digits kept", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Due" format="dd/MM/yyyy" era="be" defaultValue="2026-05-10" onValueChange={onValueChange} />);
+    typeInto("Year", ["0", "1", "0", "0"]);
+    expect(seg("Year")).toHaveTextContent("0100");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+  });
+
+  it("hour 25 is a bad TIME, with its own message", () => {
+    const onValueChange = vi.fn();
+    render(<DateInput label="Start" format="HH:mm" defaultValue="09:30" onValueChange={onValueChange} />);
+    typeInto("Hour", ["2", "5"]);
+    expect(seg("Hour")).toHaveTextContent("25");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByText("Enter a valid time")).toBeInTheDocument();
+  });
+
+  it("13 on a 12-hour clock is reported, not wrapped into 01", () => {
+    render(<DateInput label="Start" format="hh:mm a" defaultValue="09:30" />);
+    typeInto("Hour", ["1", "3"]);
+    expect(seg("Hour")).toHaveTextContent("13");
+    expect(screen.getByText("Enter a valid time")).toBeInTheDocument();
+  });
+
+  it("minute 75 (pasted — a typed `7` is already a whole minute) is reported", () => {
+    render(<DateInput label="Start" format="HH:mm" defaultValue="09:30" />);
+    pasteInto("Minute", "75");
+    expect(seg("Minute")).toHaveTextContent("75");
+    expect(screen.getByText("Enter a valid time")).toBeInTheDocument();
+  });
+
+  it("a bad date segment is named before a bad time segment", () => {
+    render(<DateInput label="At" format="dd/MM/yyyy HH:mm" defaultValue="2026-05-10T09:30" />);
+    typeInto("Hour", ["2", "5"]);
+    typeInto("Month", ["1", "3"]);
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+  });
+
+  it("an arrow from a reported value steps back INTO range", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2026-05-10" />);
+    typeInto("Month", ["1", "3"]);
+    fireEvent.keyDown(seg("Month"), { key: "ArrowDown" });
+    expect(seg("Month")).toHaveTextContent("12");
+    expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
+  });
+
+  it("Backspace clears a reported value", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2026-05-10" />);
+    typeInto("Month", ["1", "3"]);
+    fireEvent.keyDown(seg("Month"), { key: "Backspace" });
+    expect(seg("Month")).toHaveTextContent("MM");
+    expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
+  });
+
+  it("a lone out-of-range integer pasted into a segment is kept, not clamped", () => {
+    render(<DateInput label="Due" format="dd/MM/yyyy" defaultValue="2026-05-10" />);
+    pasteInto("Month", "14");
+    expect(seg("Month")).toHaveTextContent("14");
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+  });
+
+  it("a controlled parent that echoes null keeps the reported digits on screen", () => {
+    render(<Controlled initial="2026-05-10" />);
+    typeInto("Month", ["1", "3"]);
+    expect(seg("Month")).toHaveTextContent("13");
   });
 });

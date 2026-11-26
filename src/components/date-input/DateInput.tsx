@@ -10,9 +10,11 @@ import { useControlScrollFade } from "../field/use-control-scroll-fade";
 
 import {
   applyPastedDate,
+  BE_OFFSET,
   clamp,
   type DateConfig,
   type DateParts,
+  DATE_SEG_NAMES,
   DEFAULT_FORMAT,
   dispBounds,
   displaySeg,
@@ -20,11 +22,13 @@ import {
   fromISO,
   getDisp,
   isImpossibleDate,
+  isOutOfRange,
+  ownRange,
   pad,
   parseFormat,
   parsePastedDate,
   type SegName,
-  segValueText,
+  segDigits,
   setDisp,
   toISO,
   wrap,
@@ -33,6 +37,11 @@ import { DATE_INPUT_LABELS, type DateInputLabels } from "./labels";
 import { ImpossibleDateReport } from "./report";
 
 export type DateInputSize = "sm" | "md" | "lg";
+
+/** Display-space values typed outside a segment's own range — see the `raw` state. */
+type RawSegs = Partial<Record<SegName, number>>;
+/** What the field reports instead of repairing; each is a key of `DATE_INPUT_LABELS`. */
+type Problem = "invalidDate" | "invalidTime" | "outOfRange" | null;
 export type { DateOrder, Era, HourCycle, ParsedFormat } from "./date-utils";
 
 export interface DateInputProps {
@@ -44,11 +53,15 @@ export interface DateInputProps {
   value?: string | null;
   /** Uncontrolled initial value (same shape as {@link DateInputProps.value}). */
   defaultValue?: string;
-  /** Fires with the canonical string (or `null` while incomplete). Always Gregorian; era only affects display. */
+  /** Fires with the canonical string, or `null` while incomplete or while the field is reporting a
+   *  problem (impossible day, a segment out of range, outside `min`/`max`). Always Gregorian; era only
+   *  affects display. */
   onValueChange?: (value: string | null) => void;
-  /** Earliest allowed ISO date — clamps the year segment (always given in CE). */
+  /** Earliest allowed ISO date (always CE). An earlier complete date is kept as typed, emits `null`
+   *  and reports `labels.outOfRange`; ↑/↓ on the year stops at this year. */
   min?: string;
-  /** Latest allowed ISO date — clamps the year segment (always given in CE). */
+  /** Latest allowed ISO date (always CE), inclusive — a date-only bound admits any time on its day.
+   *  Same reporting as `min`. */
   max?: string;
   /**
    * What this field IS, as a token string: which segments exist, in what order, with
@@ -170,6 +183,14 @@ export function DateInput(props: DateInputProps) {
 
   const isControlled = value !== undefined;
   const [parts, setParts] = React.useState<DateParts>(() => fromISO(value ?? defaultValue));
+  /**
+   * Segments holding a typed value OUTSIDE their own range (`ownRange`) — day 32, month 13, hour 25, a
+   * พ.ศ. year below 544 — kept in DISPLAY space exactly as typed, while that part stays empty. They used
+   * to be rewritten on the keystroke (`32` → `2`, `13` → `3`); now the field shows them and reports them.
+   * Held apart from `parts` because some cannot be represented there at all (hour 13 on a 12-hour clock
+   * has no canonical 0–23 hour).
+   */
+  const [raw, setRaw] = React.useState<RawSegs>({});
 
   // Per-segment digit buffer for multi-digit entry with auto-advance.
   const buf = React.useRef<{ seg: SegName | null; str: string }>({ seg: null, str: "" });
@@ -191,17 +212,32 @@ export function DateInput(props: DateInputProps) {
   function settled(p: DateParts): DateParts {
     return yearPending() ? { ...p, year: null } : p;
   }
-  /** …and `null` for a day the calendar does not have, which the field reports instead of
-   *  repairing — see `isImpossibleDate`. */
-  function isoOf(p: DateParts): string | null {
-    if (yearPending() || isImpossibleDate(p)) return null;
+  /**
+   * What the field cannot accept, in the order it is reported: a date segment out of range or a day
+   * its month lacks, then a time segment out of range, then a complete value outside `min`/`max`. A
+   * half-typed year judges nothing.
+   */
+  function problemOf(p: DateParts, r: RawSegs): Problem {
+    const pending = yearPending();
+    const bad = (Object.keys(r) as SegName[]).filter((seg) => !(pending && seg === "year"));
+    if (bad.some((seg) => DATE_SEG_NAMES.includes(seg)) || isImpossibleDate(settled(p))) return "invalidDate";
+    if (bad.length > 0) return "invalidTime";
+    if (pending || !cfg.hasDate) return null;
+    const iso = toISO(p, cfg);
+    return iso != null && isOutOfRange(iso, min, max) ? "outOfRange" : null;
+  }
+  /** …and `null` for anything the field reports instead of repairing — see `problemOf`. */
+  function isoOf(p: DateParts, r: RawSegs): string | null {
+    if (yearPending() || problemOf(p, r) != null) return null;
     return toISO(p, cfg);
   }
 
   // Sync when a controlled value changes externally (skip if it already matches — including the
-  // `null` a half-typed year echoes back, which must not wipe the digits being typed).
+  // `null` a half-typed year or a reported value echoes back, which must not wipe what is typed).
   React.useEffect(() => {
-    if (isControlled && value !== isoOf(parts)) setParts(fromISO(value));
+    if (!isControlled || value === isoOf(parts, raw)) return;
+    setParts(fromISO(value));
+    setRaw({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
@@ -212,17 +248,19 @@ export function DateInput(props: DateInputProps) {
   React.useEffect(() => {
     if (lastFormat.current === format) return;
     lastFormat.current = format;
-    const next = isoOf(parts);
+    const next = isoOf(parts, raw);
     if (next !== (value ?? null)) onValueChange?.(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [format]);
 
-  // An impossible date is the FIELD's own finding, so it is invalid whatever the caller says — and it
-  // says why with `labels.invalidDate`, unless the caller already passed an `error` (theirs is the
-  // more specific statement, the same precedence every label cascade in the library follows).
-  const impossible = isImpossibleDate(settled(parts));
+  // A problem is the FIELD's own finding, so it is invalid whatever the caller says — and it says why
+  // from `labels`, unless the caller already passed an `error` (theirs is the more specific statement,
+  // the same precedence every label cascade in the library follows).
+  const problem = problemOf(parts, raw);
+  const impossible = problem != null;
   const callerError = error != null && error !== "" ? error : undefined;
-  const shownError = callerError ?? (impossible ? t.invalidDate : undefined);
+  const ownError = problem === "outOfRange" ? t.outOfRange({ min: formatBound(min), max: formatBound(max) }) : problem == null ? undefined : t[problem];
+  const shownError = callerError ?? ownError;
   const { isInvalid, showError } = useFieldValidity(invalid || impossible, shownError);
 
   // A host that has to act on it (DatePicker disables Apply) hears about it through an internal
@@ -251,14 +289,26 @@ export function DateInput(props: DateInputProps) {
     second: React.useRef<HTMLDivElement>(null),
     dayPeriod: React.useRef<HTMLDivElement>(null),
   };
-  function update(next: DateParts) {
+  /** A `min`/`max` bound printed the way this field prints a date — its own `format` order and
+   *  separators, its own `era` — so the message names the bound in the digits the user types. */
+  function formatBound(bound: string | undefined): string | null {
+    if (bound == null || bound === "") return null;
+    const b = fromISO(bound);
+    return specs
+      .filter(({ seg }) => DATE_SEG_NAMES.includes(seg))
+      .map(({ seg, sep }, index) => (index === 0 ? "" : (sep ?? "")) + displaySeg(seg, b, cfg))
+      .join("");
+  }
+
+  function update(next: DateParts, nextRaw: RawSegs = raw) {
     // Always advance the local display buffer, even when controlled: a partial edit
     // emits toISO(next)===null, so a controlled parent keeps value=null and the sync
     // effect (which no-ops while value===toISO(parts)) would never surface the typed
     // digits — losing keyboard entry from an empty/incomplete controlled field. The
     // effect still reconciles a genuinely-external value change (toISO(parts)!==value).
     setParts(next);
-    onValueChange?.(isoOf(next));
+    setRaw(nextRaw);
+    onValueChange?.(isoOf(next, nextRaw));
   }
 
   function focusSeg(index: number) {
@@ -266,9 +316,22 @@ export function DateInput(props: DateInputProps) {
     refs[seg].current?.focus();
   }
 
-  /** Write a display-space value into the parts and emit. */
+  /** Write a display-space value and emit. Inside the segment's own range it goes into the parts;
+   *  outside it is kept AS TYPED in `raw` and the part is emptied — reported, never rewritten. */
   function setSeg(seg: SegName, v: number | null) {
-    update(setDisp(seg, parts, cfg, v));
+    const nextRaw = { ...raw };
+    delete nextRaw[seg];
+    if (v == null || seg === "dayPeriod") {
+      update(setDisp(seg, parts, cfg, v), nextRaw);
+      return;
+    }
+    const { lo, hi } = ownRange(seg, cfg);
+    if (v < lo || v > hi) {
+      nextRaw[seg] = v;
+      update(setDisp(seg, parts, cfg, null), nextRaw);
+      return;
+    }
+    update(setDisp(seg, parts, cfg, v), nextRaw);
   }
 
   function typeDigit(seg: SegName, index: number, digit: number) {
@@ -277,9 +340,9 @@ export function DateInput(props: DateInputProps) {
     if (seg === "year") {
       const str = (buf.current.str + String(digit)).slice(-4);
       buf.current.str = str;
-      // Store the CE-clamped value (display driven by the buffer while typing). The day is left
-      // alone — a finished non-leap year under 29/02 is reported as impossible, not pulled to 28.
-      update(setDisp("year", parts, cfg, Number(str)));
+      // Nothing is clamped (display is driven by the buffer while typing): a year outside `min`/`max`
+      // is reported as out of range, and a finished non-leap year under 29/02 as an impossible date.
+      setSeg("year", Number(str));
       if (str.length >= 4) {
         buf.current = { seg: null, str: "" };
         focusSeg(index + 1);
@@ -287,22 +350,19 @@ export function DateInput(props: DateInputProps) {
       return;
     }
 
-    // The DAY types against 31, never the month's length: with Feb 2027 already set, a `29` bounded
-    // at 28 overflowed into a bare `9` — the same silent rewrite as a clamp, one keystroke earlier.
-    // A day that does not fit its month is reported instead (`isImpossibleDate`).
-    const { lo, hi: segHi } = dispBounds(seg, parts, cfg);
-    const hi = seg === "day" ? 31 : segHi;
-
-    // 2-digit numeric segments (month/day/hour/minute/second)
-    let str = buf.current.str + String(digit);
-    if (Number(str) > hi) str = String(digit); // overflow → restart with the latest digit
+    // 2-digit numeric segments (month/day/hour/minute/second) type against their OWN range — never a
+    // narrower one: with Feb 2027 set, a day bounded at 28 split `29` into a bare `9`. And a second
+    // digit that overflows is KEPT (`32`, `13`, `25`) and reported; it used to restart the segment
+    // with the latest digit, a silent rewrite one keystroke earlier than a clamp.
+    const { lo, hi } = ownRange(seg, cfg);
+    const str = buf.current.str + String(digit);
     const n = Number(str);
     buf.current.str = str;
-    // A lone "0" is not a valid value for a min-1 segment (month/day/12h-hour) yet.
-    const commit = n === 0 && lo >= 1 ? null : n;
-    setSeg(seg, commit);
+    // A first digit that no 2-digit value in range starts with is a whole value (`4` in a day).
     const complete = str.length >= 2 || n * 10 > hi;
-    if (complete && commit != null) {
+    // A lone "0" is the start of 01–09 for a min-1 segment (month/day/12h-hour), not a value yet.
+    setSeg(seg, !complete && n === 0 && lo >= 1 ? null : n);
+    if (complete) {
       buf.current = { seg: null, str: "" };
       focusSeg(index + 1);
     }
@@ -311,7 +371,7 @@ export function DateInput(props: DateInputProps) {
   function step(seg: SegName, delta: number) {
     buf.current = { seg: null, str: "" };
     const { lo, hi } = dispBounds(seg, parts, cfg);
-    const cur = getDisp(seg, parts, cfg);
+    const cur = raw[seg] ?? getDisp(seg, parts, cfg);
     if (cur == null) {
       if (seg === "year") {
         const nowY = new Date().getFullYear() + (cfg.era === "be" ? 543 : 0);
@@ -319,8 +379,9 @@ export function DateInput(props: DateInputProps) {
       } else {
         setSeg(seg, delta > 0 ? lo : hi);
       }
-    } else if (cur > hi) {
-      // An impossible day (31 in April) steps back INTO the month rather than wrapping from 31.
+    } else if (cur > hi || cur < lo) {
+      // A reported value (31 in April, month 13, a year outside `min`/`max`) steps back INTO range
+      // rather than wrapping from where it stands.
       setSeg(seg, delta > 0 ? lo : hi);
     } else if (seg === "year") {
       setSeg("year", clamp(cur + delta, lo, hi));
@@ -377,7 +438,7 @@ export function DateInput(props: DateInputProps) {
         case "Backspace":
         case "Delete": {
           e.preventDefault();
-          if (getDisp(seg, parts, cfg) == null) {
+          if (getDisp(seg, parts, cfg) == null && raw[seg] == null) {
             focusSeg(index - 1);
           } else {
             buf.current = { seg: null, str: "" };
@@ -403,7 +464,16 @@ export function DateInput(props: DateInputProps) {
     if (parsed) {
       e.preventDefault();
       buf.current = { seg: null, str: "" };
-      update(applyPastedDate(parts, parsed, cfg));
+      // The paste overwrites the segments it resolved, so their reported values go with them. A
+      // resolved year that is not CE 1–9999 (a พ.ศ. 0100) is reported like a typed one.
+      const next = applyPastedDate(parts, parsed, cfg);
+      const nextRaw = { ...raw };
+      for (const seg of Object.keys(parsed) as SegName[]) delete nextRaw[seg];
+      if (next.year != null && (next.year < 1 || next.year > 9999)) {
+        nextRaw.year = next.year + (cfg.era === "be" ? BE_OFFSET : 0);
+        next.year = null;
+      }
+      update(next, nextRaw);
       // Land on the last segment the paste actually filled (AM/PM counts as filled
       // when an hour was resolved — it is derived from it), so typing continues where
       // the pasted value ended rather than back at the segment that received the paste.
@@ -421,15 +491,15 @@ export function DateInput(props: DateInputProps) {
     if (!/^\d{1,4}$/.test(trimmed) || seg == null || seg === "dayPeriod") return;
     e.preventDefault();
     buf.current = { seg: null, str: "" };
-    const { lo, hi } = dispBounds(seg, parts, cfg);
-    setSeg(seg, clamp(Number(trimmed), lo, hi));
+    // Same rule as typing: kept as pasted, reported if it does not fit.
+    setSeg(seg, Number(trimmed));
   }
 
   /** ⌘C hands over the CANONICAL ISO value, not the localised segment text — so a date
    *  copied out of a พ.ศ. / DD-MM field pastes back as the same day into a ค.ศ. / MM-DD
    *  one. An incomplete field has no canonical value, so it copies nothing. */
   function onCopy(e: React.ClipboardEvent<HTMLDivElement>) {
-    const iso = isoOf(parts);
+    const iso = isoOf(parts, raw);
     if (iso == null) return;
     e.preventDefault();
     e.clipboardData.setData("text/plain", iso);
@@ -439,11 +509,13 @@ export function DateInput(props: DateInputProps) {
   // entry shows the raw digits (correct even under a Buddhist-era offset).
   function segText(seg: SegName): string {
     if (seg === "year" && buf.current.seg === "year" && buf.current.str !== "") return pad(Number(buf.current.str), 4);
+    const bad = raw[seg];
+    if (bad != null) return pad(bad, segDigits(seg));
     return displaySeg(seg, parts, cfg);
   }
   function segEmpty(seg: SegName): boolean {
     if (seg === "year" && buf.current.seg === "year" && buf.current.str !== "") return false;
-    return getDisp(seg, parts, cfg) == null;
+    return raw[seg] == null && getDisp(seg, parts, cfg) == null;
   }
 
   return (
@@ -510,10 +582,10 @@ export function DateInput(props: DateInputProps) {
                   // Follows the same precedence the messages render with: the error replaces the
                   // hint, so it replaces it here too.
                   aria-describedby={describedBy}
-                  aria-valuenow={getDisp(seg, parts, cfg) ?? undefined}
+                  aria-valuenow={raw[seg] ?? getDisp(seg, parts, cfg) ?? undefined}
                   aria-valuemin={lo}
                   aria-valuemax={hi}
-                  aria-valuetext={segValueText(seg, parts, cfg)}
+                  aria-valuetext={segText(seg)}
                   onKeyDown={onSegKeyDown(seg, index)}
                   className={cn(SEG_BASE, segEmpty(seg) ? "text-quaternary uppercase" : "text-primary")}
                 >
@@ -524,7 +596,7 @@ export function DateInput(props: DateInputProps) {
           })}
         </div>
 
-        <Field.Control type="hidden" name={name} required={required} value={isoOf(parts) ?? ""} readOnly />
+        <Field.Control type="hidden" name={name} required={required} value={isoOf(parts, raw) ?? ""} readOnly />
       </FieldShell>
     </FieldFrame>
   );

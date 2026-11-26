@@ -17,9 +17,24 @@ export const DATE_INPUT_LABELS = {
   minute: "Minute",
   second: "Second",
   dayPeriod: "AM/PM",
-  /** The error under the field when its segments name a day the month does not have — 29/02/2027,
-   *  31/04. The digits stay as typed; a caller's own `error` still wins. */
+  /**
+   * The field's OWN errors — it reports what it cannot represent instead of rewriting it, and the
+   * digits stay as typed. A caller's own `error` still wins over all three.
+   *
+   * `invalidDate`: a date segment outside its range (day 32, month 13, a year that is not CE 1–9999)
+   * or a day its month does not have (29/02/2027, 31/04).
+   */
   invalidDate: "Enter a valid date",
+  /** A time segment outside its range — hour 25 (or 13 on a 12-hour clock), minute 75. */
+  invalidTime: "Enter a valid time",
+  /** A complete value outside `min`/`max`. Each bound arrives FORMATTED in the field's own `format`
+   *  and `era` (so a พ.ศ. field names a พ.ศ. year), or `null` when that side is open. */
+  outOfRange: (ctx: { min: string | null; max: string | null }) =>
+    ctx.min != null && ctx.max != null
+      ? `Enter a date between ${ctx.min} and ${ctx.max}`
+      : ctx.min == null
+        ? `Enter a date on or before ${ctx.max ?? ""}`
+        : `Enter a date on or after ${ctx.min}`,
 } satisfies LabelTable;
 
 export type DateInputLabels = LabelOverrides<typeof DATE_INPUT_LABELS>;

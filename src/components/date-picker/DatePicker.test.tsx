@@ -338,10 +338,9 @@ describe("DatePicker — the typed row", () => {
     expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 
-  it("a typed date OUTSIDE `min`/`max` is refused, not absorbed", async () => {
-    // `DateInput`'s own `min`/`max` clamp the YEAR segment only (its spec says so), so a complete
-    // out-of-range date really does reach us. Trusting the field here would leave the trigger printing
-    // a day the grid renders as unselectable.
+  it("a typed date OUTSIDE `min`/`max` is refused, not absorbed — and the row says why", async () => {
+    // The row reports it (`outOfRange`, the bound printed in the row's own format) and emits nothing,
+    // so the trigger can never print a day the grid renders as unselectable.
     const user = userEvent.setup();
     const onValueChange = vi.fn();
     render(
@@ -366,6 +365,35 @@ describe("DatePicker — the typed row", () => {
 
     expect(onValueChange).not.toHaveBeenCalled();
     expect(cell("2026-08-05")?.dataset.selected).toBeUndefined();
+    expect(screen.getAllByRole("spinbutton").map((s) => s.textContent)).toEqual(["31", "12", "2026"]);
+    expect(screen.getByText("Enter a date between 01/08/2026 and 20/08/2026")).toBeInTheDocument();
+  });
+
+  it("an out-of-range typed date blocks Apply, like an impossible one", async () => {
+    const user = userEvent.setup();
+    render(<DatePicker label="D" defaultMonth={AUG} max={new Date(2026, 7, 20)} dateInputFormat="dd/MM/yyyy" commit="confirm" />);
+    await openPopover(user);
+    const [day, monthSeg, year] = screen.getAllByRole("spinbutton");
+    await user.click(day!);
+    await user.keyboard("25");
+    await user.click(monthSeg!);
+    await user.keyboard("08");
+    await user.click(year!);
+    await user.keyboard("2026");
+    expect(screen.getByText("Enter a date on or before 20/08/2026")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
+  });
+
+  it("month 13 in the typed row is reported and blocks Apply", async () => {
+    const user = userEvent.setup();
+    render(<DatePicker label="D" defaultMonth={AUG} dateInputFormat="dd/MM/yyyy" commit="confirm" />);
+    await openPopover(user);
+    const [, monthSeg] = screen.getAllByRole("spinbutton");
+    await user.click(monthSeg!);
+    await user.keyboard("13");
+    expect(screen.getAllByRole("spinbutton")[1]).toHaveTextContent("13");
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
   });
 
   it("a grid click PRESERVES the clock on a datetime picker", async () => {

@@ -513,9 +513,9 @@ const VALIDATION_PRESETS = [
 type ValidationPreset = (typeof VALIDATION_PRESETS)[number]["value"];
 
 function validateBooking(date: string | null): string | undefined {
-  if (!date) return "Enter a complete date — every segment is required.";
-  if (date < BOOK_MIN) return `Pick a date on or after ${BOOK_MIN}.`;
-  if (date > BOOK_MAX) return `Pick a date on or before ${BOOK_MAX}.`;
+  // The field already reports what it can see (an impossible day, a date outside min/max) and emits
+  // null for it; the form owns what only it knows — here, that a date is required at all.
+  if (!date) return "Pick an appointment date in the booking window.";
   return undefined;
 }
 
@@ -567,7 +567,7 @@ function ValidationPlayground() {
   return (
     <StoryPlayground
       title="Invalid date & the Field contract"
-      description="min/max clamp what you can STEP to, but they never stop a pasted or typed-out-of-range value — validation still belongs to your form. When it fails, the one rule the whole Field family shares kicks in: a non-empty error implies invalid (red ring + aria-invalid + a red required asterisk) and the message replaces the hint."
+      description="The field reports what it can see for itself — a day the month lacks, month 13, hour 25, a date outside min/max — keeps the digits as typed, says why, and emits null. Your form owns the rest (required, business rules), and its error wins over the field's own. Either way the one rule the whole Field family shares kicks in: a non-empty error implies invalid (red ring + aria-invalid + a red required asterisk) and the message replaces the hint."
       preview={
         <form
           noValidate
@@ -700,7 +700,7 @@ function EmptyPlayground() {
 
 type KeyCfg = { era: Era; format: string; clamp: boolean };
 
-/** The keyboard demo gets its OWN clamp window — wide enough that stepping the year with ↑/↓
+/** The keyboard demo gets its OWN min/max window — wide enough that stepping the year with ↑/↓
  *  actually travels before it hits an end (the report toolbar's single-year window would not). */
 const KEY_MIN = "2020-01-01";
 const KEY_MAX = "2030-12-31";
@@ -717,7 +717,7 @@ const KEY_GLYPH: Record<string, string> = {
 const KEY_MAP: ReadonlyArray<{ keys: string; what: string }> = [
   { keys: "0–9", what: "type digits; the segment auto-advances as soon as it can't take another digit" },
   { keys: "← →", what: "move between segments (separators are skipped)" },
-  { keys: "↑ ↓", what: "step the focused segment — month/day/hour wrap around, the year clamps to min/max" },
+  { keys: "↑ ↓", what: "step the focused segment — month/day/hour wrap around, the year stops at min/max (typing past them is reported, not clamped)" },
   { keys: "Backspace", what: "clear the segment (Delete too); press again on an empty segment to step back to the previous one" },
   { keys: "A / P", what: "set AM/PM directly when the day-period segment has focus" },
   { keys: "Tab", what: "moves segment by segment, so the field is fully reachable without a pointer" },
@@ -791,7 +791,7 @@ function KeyboardPlayground() {
           <Field label="Year era">
             <SegmentedControl aria-label="Year era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
           </Field>
-          <ControlToggle label={`Clamp year to ${KEY_MIN.slice(0, 4)}–${KEY_MAX.slice(0, 4)}`} checked={cfg.clamp} onChange={(v) => set("clamp", v)} />
+          <ControlToggle label={`Bound to ${KEY_MIN.slice(0, 4)}–${KEY_MAX.slice(0, 4)}`} checked={cfg.clamp} onChange={(v) => set("clamp", v)} />
         </>
       }
       footer={
@@ -832,7 +832,7 @@ const PASTE_SAMPLES: ReadonlyArray<{ clip: string; note: string }> = [
     clip: "2027",
     note: "one number is not a date ⇒ it lands in the FOCUSED segment only, in display space, exactly as if you had typed it there (so under พ.ศ. you would paste 2570, not 2027)",
   },
-  { clip: "1999-01-01", note: "outside min/max ⇒ the year clamps exactly as typing clamps, so a paste can't reach a state the keyboard can't" },
+  { clip: "1999-01-01", note: "outside min/max ⇒ kept as pasted and REPORTED, exactly as typing it would be — a paste reaches no state the keyboard can't" },
   { clip: "03/15/24", note: "rejected — a 2-digit year is never guessed into a century" },
   { clip: "next tuesday", note: "rejected — no natural-language parsing; the field is left untouched rather than half-filled" },
 ];
@@ -930,7 +930,7 @@ function PastePlayground() {
           <Field label="Year era">
             <SegmentedControl aria-label="Year era" value={cfg.era} options={ERA_OPTIONS} onChange={(v) => set("era", v)} />
           </Field>
-          <ControlToggle label={`Clamp year to ${KEY_MIN.slice(0, 4)}–${KEY_MAX.slice(0, 4)}`} checked={cfg.clamp} onChange={(v) => set("clamp", v)} />
+          <ControlToggle label={`Bound to ${KEY_MIN.slice(0, 4)}–${KEY_MAX.slice(0, 4)}`} checked={cfg.clamp} onChange={(v) => set("clamp", v)} />
         </>
       }
       footer={
@@ -1117,14 +1117,14 @@ const REF_LABEL_CODE = `{/* label + hint */}
   tooltipDescription="Used to schedule your appointment."
 />`;
 
-const REF_MINMAX_CODE = `{/* max — the year segment clamps to ≤ 2020 */}
-<DateInput label="Birthday (max 2020)" leading={<CalendarIcon />} max="2020-12-31" hint="Year clamps to ≤ 2020." />
+const REF_MINMAX_CODE = `{/* max — a date after it is reported, never pulled back */}
+<DateInput label="Birthday (max 2020)" leading={<CalendarIcon />} max="2020-12-31" hint="Type 2021 to see it reported." />
 
-{/* min — the year segment clamps to ≥ 2020 */}
-<DateInput label="Since launch (min 2020)" leading={<CalendarIcon />} min="2020-01-01" hint="Year clamps to ≥ 2020." />
+{/* min — a date before it is reported */}
+<DateInput label="Since launch (min 2020)" leading={<CalendarIcon />} min="2020-01-01" hint="Type 2019 to see it reported." />
 
-{/* both — clamped to the range */}
-<DateInput label="Within range (2020–2030)" leading={<CalendarIcon />} min="2020-01-01" max="2030-12-31" hint="Year clamps to 2020–2030." />`;
+{/* both — the message names the whole window */}
+<DateInput label="Within range (2020–2030)" leading={<CalendarIcon />} min="2020-01-01" max="2030-12-31" hint="Outside 2020–2030 is reported." />`;
 
 const REF_STATES_CODE = `{/* default — empty, showing the per-segment format placeholders */}
 <DateInput label="Default" leading={<CalendarIcon />} />
@@ -1189,12 +1189,12 @@ const REF_EDGE_CODE = `{/* long label wraps; the control and hint stay aligned *
 {/* className is the way to BOUND a field — layout only, never a restyle */}
 <DateInput label="className = layout only" leading={<CalendarIcon />} defaultValue="2024-03-15" className="max-w-[200px]" />
 
-{/* day clamp — stepping the month re-clamps an out-of-range day */}
+{/* impossible day — stepping the month never moves the day */}
 <DateInput
-  label="Day clamp (Jan 31 → Feb)"
+  label="Impossible day (Jan 31 → Feb)"
   leading={<CalendarIcon />}
   defaultValue="2024-01-31"
-  hint="Focus the month and press ↑ — Jan 31 becomes Feb 29 (the day clamps to the new month's length)."
+  hint="Focus the month and press ↑ — Feb has no 31st, so the field says so instead of moving your day."
 />`;
 
 /** Controlled field: emits `null` while incomplete, always Gregorian ISO once
@@ -1281,17 +1281,21 @@ function DateInputSlotsStory() {
   );
 }
 const DATE_INPUT_LABELS_NOTE =
-  "Each segment announces its own name — “month”, “day”, “year”, and four more once a time format is typed. Arrowing through a date field is spoken entirely in strings the caller never passed in — and so is the error a day the month does not have raises (29/02/2027).";
+  "Each segment announces its own name — “month”, “day”, “year”, and four more once a time format is typed. Arrowing through a date field is spoken entirely in strings the caller never passed in — and so are the three errors the field raises on its own: a bad date (29/02/2027, month 13), a bad time (hour 25), and a date outside min/max, which receives both bounds already printed in the field's format and era.";
 
 const DATE_INPUT_LABELS_CODE = `import { DateInput, JenosizeUIProvider } from "jenosize-ui";
 
 {/* Seven keys, one per segment — a segment's name is all a screen-reader user has to tell
-    which of three numbers they are editing — plus the error for a day the month lacks. */}
+    which of three numbers they are editing — plus the field's own three errors. */}
 <JenosizeUIProvider
   labels={{
     dateInput: {
       month: "เดือน", day: "วัน", year: "ปี", hour: "ชั่วโมง", minute: "นาที", second: "วินาที", dayPeriod: "ช่วงเวลา",
       invalidDate: "ไม่มีวันที่นี้",
+      invalidTime: "เวลาไม่ถูกต้อง",
+      // min/max arrive already formatted ("31/12/2569"), or null for an open side.
+      outOfRange: ({ min, max }) =>
+        min && max ? \`เลือกวันที่ \${min} – \${max}\` : min ? \`ไม่ก่อน \${min}\` : \`ไม่เกิน \${max}\`,
     },
   }}
 >
@@ -1305,7 +1309,7 @@ export function DateInputPage() {
     <div className="flex flex-col gap-12">
       <PageHeader
         title="Date input"
-        description="A segmented date field (MM/DD/YYYY or DD/MM/YYYY): type digits with auto-advance, or step each segment with ↑/↓ (clamp + rollover). Optional time segments (showTime, 12/24-hour, minute/second) and a Buddhist/Christian year era (ค.ศ. / พ.ศ.) — the emitted value stays Gregorian ISO. Own-built on Base UI Field — no calendar popover, no second a11y library."
+        description="A segmented date field (MM/DD/YYYY or DD/MM/YYYY): type digits with auto-advance, or step each segment with ↑/↓ (rollover; the year stops at min/max). What it cannot accept — 29/02/2027, month 13, hour 25, a date outside min/max — stays as typed and is reported, never rewritten. Optional time segments (showTime, 12/24-hour, minute/second) and a Buddhist/Christian year era (ค.ศ. / พ.ศ.) — the emitted value stays Gregorian ISO. Own-built on Base UI Field — no calendar popover, no second a11y library."
         importLine={'import { DateInput } from "jenosize-ui"'}
       />
 
@@ -1441,9 +1445,9 @@ export function DateInputPage() {
         code={REF_MINMAX_CODE}
       >
         <div className="flex w-full max-w-md flex-col gap-4">
-          <DateInput label="Birthday (max 2020)" leading={<CalendarIcon />} max="2020-12-31" hint="Year clamps to ≤ 2020." />
-          <DateInput label="Since launch (min 2020)" leading={<CalendarIcon />} min="2020-01-01" hint="Year clamps to ≥ 2020." />
-          <DateInput label="Within range (2020–2030)" leading={<CalendarIcon />} min="2020-01-01" max="2030-12-31" hint="Year clamps to 2020–2030." />
+          <DateInput label="Birthday (max 2020)" leading={<CalendarIcon />} max="2020-12-31" hint="Type 2021 to see it reported." />
+          <DateInput label="Since launch (min 2020)" leading={<CalendarIcon />} min="2020-01-01" hint="Type 2019 to see it reported." />
+          <DateInput label="Within range (2020–2030)" leading={<CalendarIcon />} min="2020-01-01" max="2030-12-31" hint="Outside 2020–2030 is reported." />
         </div>
       </ExampleBlock>
 
@@ -1501,10 +1505,10 @@ export function DateInputPage() {
           </div>
           <DateInput label="className = layout only" leading={<CalendarIcon />} defaultValue="2024-03-15" className="max-w-[200px]" />
           <DateInput
-            label="Day clamp (Jan 31 → Feb)"
+            label="Impossible day (Jan 31 → Feb)"
             leading={<CalendarIcon />}
             defaultValue="2024-01-31"
-            hint="Focus the month and press ↑ — Jan 31 becomes Feb 29 (the day clamps to the new month's length)."
+            hint="Focus the month and press ↑ — Feb has no 31st, so the field says so instead of moving your day."
           />
         </div>
       </ExampleBlock>

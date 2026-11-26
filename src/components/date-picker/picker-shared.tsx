@@ -19,10 +19,9 @@
  *    passing `label` would render a visible label row inside the popover. So a typed row that needs a
  *    name (the range's two) is WRAPPED in a named `role="group"` instead. The segments keep their own
  *    "Month"/"Day"/"Year" names either way; the wrapper is what says which END they belong to.
- * 2. **`DateInput`'s `min`/`max` clamp the YEAR segment only** (its spec says so explicitly). Real
- *    bounds enforcement is the grid's `disabled` matcher plus the draft guard in {@link clampToBounds},
- *    so a typed-but-out-of-range date is refused rather than absorbed. Do not "fix" this by trusting
- *    the field.
+ * 2. **`DateInput` REPORTS a date outside `min`/`max`** (and emits `null`), and the row's report
+ *    disables Apply. The draft guard in {@link clampToBounds} stays as a second wall — it is also what
+ *    refuses a `disabledDates` day, which the field knows nothing about.
  */
 import { startOfDay } from "date-fns";
 import * as React from "react";
@@ -108,10 +107,10 @@ function sameDay(a: Date | null, b: Date | null): boolean {
 /**
  * `null` when a date falls outside `min`/`max` or hits a `disabledDates` rule.
  *
- * The guard the typed row needs. `DateInput` clamps its YEAR segment against `min`/`max` and nothing
- * else, so `31/12/2026` in a field bounded to August 2026 arrives here as a real, complete, wrong
- * date. The grid would render it unselected while the trigger printed it — refusing it instead keeps
- * the two honest.
+ * The typed row's second wall. `DateInput` already reports a date outside `min`/`max` and emits
+ * `null`, but it knows nothing of `disabledDates` — a disabled day arrives here as a real, complete
+ * date, and the grid would render it unselected while the trigger printed it. Refusing it keeps the
+ * two honest.
  *
  * Compared at **day** granularity, deliberately. `min`/`max` are calendar dates (local midnight), so
  * an instant comparison would reject `Aug 20, 14:00` against `max = Aug 20` — a datetime picker's last

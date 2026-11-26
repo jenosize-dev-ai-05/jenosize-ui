@@ -19,6 +19,9 @@ export type HourCycle = 12 | 24;
 /** Buddhist Era offset: พ.ศ. = ค.ศ. + 543. */
 export const BE_OFFSET = 543;
 
+/** The three segments that make a DATE (the rest make a time). */
+export const DATE_SEG_NAMES: readonly SegName[] = ["year", "month", "day"];
+
 /** Canonical internal parts: `year` is Gregorian CE, `hour` is 0–23. */
 export interface DateParts {
   year: number | null;
@@ -199,6 +202,50 @@ export function daysInMonth(year: number | null, month: number | null): number {
  */
 export function isImpossibleDate(p: DateParts): boolean {
   return p.month != null && p.day != null && p.day > daysInMonth(p.year, p.month);
+}
+
+/**
+ * A segment's OWN range in display space — what one segment can hold regardless of the others: month
+ * 1–12, day 1–31, hour 0–23 / 1–12, minute and second 0–59, and a year that converts to CE 1–9999.
+ * A typed value outside it is kept AS TYPED and reported, never rewritten (`32` used to become `2`,
+ * `13` → `3`, hour `25` → `5`). Narrower limits that depend on other segments or on `min`/`max` are
+ * {@link isImpossibleDate} and {@link isOutOfRange}; `dispBounds` is the STEPPING range and stays narrower.
+ */
+export function ownRange(seg: SegName, cfg: Pick<DateConfig, "era" | "hourCycle">): { lo: number; hi: number } {
+  switch (seg) {
+    case "month": {
+      return { lo: 1, hi: 12 };
+    }
+    case "day": {
+      return { lo: 1, hi: 31 };
+    }
+    case "year": {
+      const off = cfg.era === "be" ? BE_OFFSET : 0;
+      return { lo: 1 + off, hi: 9999 + off };
+    }
+    case "hour": {
+      return cfg.hourCycle === 24 ? { lo: 0, hi: 23 } : { lo: 1, hi: 12 };
+    }
+    case "minute":
+    case "second": {
+      return { lo: 0, hi: 59 };
+    }
+    case "dayPeriod": {
+      return { lo: 0, hi: 1 };
+    }
+  }
+}
+
+/**
+ * Is a complete canonical value outside `min`/`max`? The WHOLE value is compared — not just its year,
+ * which is all `min`/`max` used to bound (`05/08/2026` passed a `min` of `2026-08-10`). A date-only
+ * bound compares the value's date part, so a datetime on the bound day is inside it. Canonical ISO
+ * strings with a 4-digit year order lexically, so this is a string compare.
+ */
+export function isOutOfRange(iso: string, min: string | undefined, max: string | undefined): boolean {
+  const cut = (bound: string) => (bound.length <= 10 ? iso.slice(0, 10) : iso);
+  if (min != null && min !== "" && cut(min) < min) return true;
+  return max != null && max !== "" && cut(max) > max;
 }
 
 export function pad(n: number, len: number): string {
@@ -385,14 +432,12 @@ export function parsePastedDate(text: string, cfg: DateConfig): PastedDate | nul
   return Object.keys(out).length > 0 ? out : null;
 }
 
-/** Merge a parsed paste onto the current parts, applying exactly the clamp typing
- *  applies: the year to `min`/`max`. So a paste can never reach a state the keyboard
- *  could not. The day is NOT pulled into the month — an impossible date stays visible
- *  and invalid ({@link isImpossibleDate}), exactly as it does when typed. */
-export function applyPastedDate(p: DateParts, parsed: PastedDate, cfg: DateConfig): DateParts {
-  const next: DateParts = { ...p, ...parsed };
-  if (next.year != null) next.year = clamp(next.year, cfg.yearMin, cfg.yearMax);
-  return next;
+/** Merge a parsed paste onto the current parts. Nothing is clamped — exactly as typing
+ *  clamps nothing: a year outside `min`/`max` or a day its month does not have stays
+ *  visible and is REPORTED ({@link isOutOfRange}, {@link isImpossibleDate}). So a paste
+ *  can never reach a state the keyboard could not. */
+export function applyPastedDate(p: DateParts, parsed: PastedDate, _cfg: DateConfig): DateParts {
+  return { ...p, ...parsed };
 }
 
 // ── display space (per-segment value / bounds / write) ──────────────────────
@@ -473,12 +518,8 @@ export function setDisp(seg: SegName, p: DateParts, cfg: DateConfig, v: number |
       break;
     }
     case "year": {
-      if (v == null) {
-        next.year = null;
-      } else {
-        const ce = v - (cfg.era === "be" ? BE_OFFSET : 0);
-        next.year = clamp(ce, cfg.yearMin, cfg.yearMax);
-      }
+      // NOT clamped to `min`/`max` — a year outside them is reported (`isOutOfRange`).
+      next.year = v == null ? null : v - (cfg.era === "be" ? BE_OFFSET : 0);
       // The day is NOT re-clamped to the new year (29/02 → a non-leap year) — see `isImpossibleDate`.
       break;
     }

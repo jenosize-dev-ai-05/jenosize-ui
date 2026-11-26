@@ -226,11 +226,10 @@ export function DatePicker(props: DatePickerProps) {
    * advances its own display buffer even while controlled). Clearing a value is therefore the grid's
    * job — click the selected day — or the caller's, via `value={null}`.
    *
-   * An out-of-bounds date is REFUSED rather than absorbed (see `clampToBounds`): `DateInput`'s own
-   * `min`/`max` clamp the year segment only, so a complete wrong date really does arrive here.
+   * An out-of-bounds or disabled date is REFUSED rather than absorbed (see `clampToBounds`).
    */
-  // The typed row is showing a day its month does not have (29/02/2027). It emits `null`, so the
-  // draft stays where it was — and Apply would then confirm THAT under a row that is visibly red.
+  // The typed row is reporting something (29/02/2027, month 13, a date past `max`). It emits `null`,
+  // so the draft stays where it was — and Apply would then confirm THAT under a row that is visibly red.
   const [typedImpossible, setTypedImpossible] = React.useState(false);
 
   function onTypedChange(next: Date | null) {

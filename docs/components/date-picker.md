@@ -333,10 +333,10 @@ engine rather than configuring it.
 - **Seamless: no.** These are field-scale controls with their own popover, not something that embeds
   flush inside another control's add-on slot. There is no host box to defer to, and a grid inside an
   `<Input>` add-on is not a shape this library has.
-- **A known limitation we route around, not one we inherit:** `<DateInput>`'s `min`/`max` clamp the
-  **year segment only** (see `docs/components/date-input.md`). Real bounds enforcement here is the grid's
-  disabled matcher **plus** a draft-level guard that refuses an out-of-range typed date. Do not "fix"
-  this by trusting the field.
+- **Bounds have two walls.** The typed row's `<DateInput>` reports a date outside `min`/`max`
+  (`outOfRange`, see `docs/components/date-input.md`) and disables Apply; the grid's disabled matcher
+  **plus** a draft-level guard still refuse an out-of-range or `disabledDates` day, because the field knows
+  nothing about `disabledDates`.
 
 ## Do / Don't
 
