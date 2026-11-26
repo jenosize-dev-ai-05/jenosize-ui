@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.3.1 — 2026-11-26
+
+### Features
+
+- the DataMap page — twelve stories, and a WebGL budget that holds
+- six layer kinds on ONE canvas, from one flat data prop
+
+### Bug Fixes
+
+- a half-typed year is not a value — typed Feb 29 no longer commits Mar 1
+- warn as well as clamp an out-of-range upload percent
+- a stand-in stands in its CARD's column — the overlay hangs off a different box
+
+### Docs
+
+- the spec, and the registers that count it
+
+### Build
+
+- five generators cut the demo's ground, glyphs, floor plan and style colours
+
+### CI
+
+- prove every push in a CLEAN CHECKOUT, not just in this working tree
+- stop `lint` resolving imports against a `dist/` that does not exist yet
+
 ## v0.3.0 — 2026-08-21
 
 ### Features
