@@ -11,7 +11,12 @@
 // → bump package.json → prepend a CHANGELOG.md section derived from the conventional
 // commits since the last tag → commit → commit the freshly built dist/ ON TOP → put the
 // annotated `v<x.y.z>` tag THERE → rewind the branch off the dist commit → push (or print
-// the two push lines). --dry-run previews the next version + changelog and mutates nothing.
+// the two push lines) → with --push, create the tag's GITHUB RELEASE. --dry-run previews the
+// next version + changelog and mutates nothing.
+//
+// RULE (owner, 2026-11-27): a pushed version ALWAYS gets a GitHub Release, its body rendered by
+// scripts/release-notes.mjs from the same commits as the CHANGELOG section. --push therefore
+// refuses to start without a working `gh`, and a Release that fails leaves a retry command.
 //
 // Why the local dist commit: `jenosize-ui` installs as a GIT DEPENDENCY pinned by tag, so the
 // tagged tree must already contain dist/ (`files: ["dist"]` packs it) — a consumer runs no
@@ -26,6 +31,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+
+import { assertGhReady, changelogSection, collect, publishRelease } from "./release-notes.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PKG_PATH = join(ROOT, "package.json");
@@ -80,6 +87,15 @@ if (npm && !push) {
 }
 // A flag that is accepted and then ignored is worse than one that does not exist: you would read
 // the green output as "published to next" and it went to latest.
+// The GitHub Release is mandatory for a pushed version — check `gh` BEFORE a 7-minute gate run,
+// not after the tag is already public.
+if (push && !dryRun) {
+  try {
+    assertGhReady();
+  } catch (error) {
+    die(error.message);
+  }
+}
 if (npmTagIdx !== -1 && !npm) die("--npm-tag has no meaning without --npm — nothing is being published.");
 if (npmTagIdx !== -1 && (!npmTag || npmTag.startsWith("-"))) die("--npm-tag needs a name, e.g. `--npm-tag next`.");
 // npm rejects a dist-tag that parses as a version, because `pnpm add pkg@1.2.3` would be ambiguous.
@@ -98,41 +114,13 @@ if (!dryRun) {
 // defined: commits reachable from HEAD but not from the tag.
 const lastTag = shOut("git tag --list 'v*' --sort=-v:refname").split("\n").filter(Boolean)[0] ?? "";
 const range = lastTag ? `${lastTag}..HEAD` : "HEAD";
-const subjects = shOut(`git log ${range} --pretty=format:%s`).split("\n").filter(Boolean);
-
-const GROUPS = [
-  ["feat", "Features"],
-  ["fix", "Bug Fixes"],
-  ["perf", "Performance"],
-  ["refactor", "Refactors"],
-  ["docs", "Docs"],
-  ["build", "Build"],
-  ["ci", "CI"],
-];
-const buckets = new Map(GROUPS.map(([k]) => [k, []]));
-for (const s of subjects) {
-  const m = s.match(/^(\w+)(?:\([^)]*\))?!?:\s*(.+)$/);
-  if (!m) continue;
-  const [, type] = m;
-  if (type === "chore" && /^chore\(release\)/.test(s)) continue; // skip prior release commits
-  if (buckets.has(type)) buckets.get(type).push(s.trim());
-}
+const commits = collect(range);
 const date = new Date().toISOString().slice(0, 10);
-let section = `## ${tag} — ${date}\n\n`;
-let any = false;
-for (const [key, heading] of GROUPS) {
-  const items = buckets.get(key);
-  if (!items.length) continue;
-  any = true;
-  section += `### ${heading}\n\n`;
-  for (const it of items) section += `- ${it.replace(/^(\w+)(\([^)]*\))?!?:\s*/, "")}\n`;
-  section += "\n";
-}
-if (!any) section += "_No conventional-commit changes since the last tag._\n\n";
+const section = changelogSection(tag, lastTag, commits, date);
 
 // ─── preview ─────────────────────────────────────────────────────────────────
 console.log(`\n${pkg.version} → ${next}  (${bump})   tag ${tag}`);
-console.log(`commits since ${lastTag || "start"}: ${subjects.length}\n`);
+console.log(`conventional commits since ${lastTag || "start"}: ${commits.length}\n`);
 console.log(section.replace(/\n/g, "\n  "));
 
 if (dryRun) {
@@ -193,11 +181,24 @@ if (push) {
   sh(pushBranch);
   sh(pushTag);
   console.log(`\n✓ released ${tag} — branch + tag pushed.`);
+  // The GitHub Release: reversible (edit/delete), so it goes BEFORE the one-way npm publish.
+  console.log(`\ncreating the GitHub Release for ${tag}…`);
+  try {
+    console.log(`✓ ${publishRelease(tag)}`);
+  } catch (error) {
+    die(
+      `${tag} is pushed, but its GitHub Release is NOT created (${error.message}).\n` +
+        `  The rule is that every released version has one. Finish it with:\n` +
+        `    pnpm release:notes ${tag} --publish`
+    );
+  }
 } else {
   console.log(`\n✓ committed + tagged ${tag} (dist/ committed on the tag only).`);
   console.log(`  Push BOTH — the tag is not reachable from the branch, so --follow-tags will not carry it:`);
   console.log(`    ${pushBranch}`);
   console.log(`    ${pushTag}`);
+  console.log(`  …then create its GitHub Release (every released version has one):`);
+  console.log(`    pnpm release:notes ${tag} --publish`);
 }
 console.log(`\n  Consumers install it with:`);
 console.log(`    pnpm add jenosize-ui@"git+ssh://git@gitlab.jenosize.io/package/jenosize-ui.git#${tag}"`);
