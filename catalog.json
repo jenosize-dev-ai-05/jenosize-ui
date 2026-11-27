@@ -1537,7 +1537,7 @@
                 "prop": "error",
                 "type": "string",
                 "default": "undefined",
-                "description": "Error message; truthy error implies invalid."
+                "description": "Error message; truthy error implies invalid. While the field reports its own problem, its message is shown instead (reword via labels)."
               },
               {
                 "prop": "required",

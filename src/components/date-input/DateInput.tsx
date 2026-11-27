@@ -105,7 +105,9 @@ export interface DateInputProps {
   hint?: React.ReactNode;
   /** Error state: red border + error ring and `aria-invalid`. @default false */
   invalid?: boolean;
-  /** Optional error message (`Field.Error`). A truthy `error` also implies `invalid`. */
+  /** Optional error message (`Field.Error`). A truthy `error` also implies `invalid`. While the field
+   *  is reporting its own problem (impossible day, segment out of range, outside `min`/`max`) its message
+   *  is shown instead — reword it with `labels`. */
   error?: string;
   /** Marks the field required for form submission. @default false */
   required?: boolean;
@@ -253,14 +255,15 @@ export function DateInput(props: DateInputProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [format]);
 
-  // A problem is the FIELD's own finding, so it is invalid whatever the caller says — and it says why
-  // from `labels`, unless the caller already passed an `error` (theirs is the more specific statement,
-  // the same precedence every label cascade in the library follows).
+  // A problem is the FIELD's own finding, so it is invalid whatever the caller says — and its message
+  // WINS over the caller's `error` while it lasts. The caller only ever saw `null`, so any message it
+  // computed describes a value the user did not type ("Required" under a typed 32/01). Wording is the
+  // caller's through `labels`; once the problem is fixed, the caller's `error` shows as usual.
   const problem = problemOf(parts, raw);
   const impossible = problem != null;
   const callerError = error != null && error !== "" ? error : undefined;
   const ownError = problem === "outOfRange" ? t.outOfRange({ min: formatBound(min), max: formatBound(max) }) : problem == null ? undefined : t[problem];
-  const shownError = callerError ?? ownError;
+  const shownError = ownError ?? callerError;
   const { isInvalid, showError } = useFieldValidity(invalid || impossible, shownError);
 
   // A host that has to act on it (DatePicker disables Apply) hears about it through an internal

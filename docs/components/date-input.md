@@ -87,7 +87,7 @@ export function Appointment() {
 | `tooltip`               | `string`                          | —              | Help-circle tooltip trigger after the label (the tooltip's title line). Stays reachable even when the field is `disabled`.                                                                                                                                                                  |
 | `tooltipDescription`    | `string`                          | —              | Optional secondary line under `tooltip` in the tooltip surface.                                                                                                                                                                                                                             |
 | `invalid`               | `boolean`                         | `false`        | Error state + `aria-invalid`.                                                                                                                                                                                                                                                               |
-| `error`                 | `string`                          | `undefined`    | Error message; truthy `error` implies `invalid`.                                                                                                                                                                                                                                            |
+| `error`                 | `string`                          | `undefined`    | Error message; truthy `error` implies `invalid`. While the field reports its own problem, its message is shown instead (reword via `labels`).                                                                                                                                               |
 | `required`              | `boolean`                         | `false`        | Required; label shows `*` (red when invalid).                                                                                                                                                                                                                                               |
 | `hideRequiredIndicator` | `boolean`                         | `false`        | Suppress the visual `*` while keeping `required` semantics.                                                                                                                                                                                                                                 |
 | `disabled`              | `boolean`                         | `false`        | Disables the field.                                                                                                                                                                                                                                                                         |
@@ -164,7 +164,10 @@ Ambiguity rules worth knowing: a day/month pair is read in the FORMAT's order an
 ## What the field cannot accept is reported, never repaired
 
 Every case keeps the digits exactly as typed, emits `null`, empties the hidden form input, and turns the
-field invalid with one of three messages in the error slot. A caller's own `error` still wins. This is the
+field invalid with one of three messages in the error slot. **That message wins over a caller's `error`**
+while the problem lasts: the caller only ever saw `null`, so its message describes a value nobody typed
+(a form's "Required" under a typed 32/01 tells the user the field is empty). Reword it with `labels`; once
+the date is real, the caller's `error` shows as usual. This is the
 answer `<input type="date">` gives (`value === ""` plus `validity.badInput`).
 
 | What                                                                                                                    | Label key     | Default                                                                                       |

@@ -674,11 +674,15 @@ describe("DateInput — a day the month does not have is reported, never repaire
     expect(onValueChange).toHaveBeenLastCalledWith("2027-02-28");
   });
 
-  it("a caller's `error` wins over the field's own message, and `labels` translates it", () => {
-    const { unmount } = render(<DateInput label="Due" defaultValue="2027-02-10" error="Pick a weekday" />);
+  it("the field's own message wins over a caller's `error`, which returns once the date is real", () => {
+    // The caller only sees `null`, so its message is about a value nobody typed — a form's "Required"
+    // under a typed 30/02 tells the user they left the field empty.
+    const { unmount } = render(<DateInput label="Due" defaultValue="2027-02-10" error="Required" />);
     typeInto("Day", ["3", "0"]);
-    expect(screen.getByText("Pick a weekday")).toBeInTheDocument();
-    expect(screen.queryByText("Enter a valid date")).not.toBeInTheDocument();
+    expect(screen.getByText("Enter a valid date")).toBeInTheDocument();
+    expect(screen.queryByText("Required")).not.toBeInTheDocument();
+    typeInto("Day", ["2", "8"]);
+    expect(screen.getByText("Required")).toBeInTheDocument();
     unmount();
 
     render(<DateInput label="Due" defaultValue="2027-02-10" labels={{ invalidDate: "ไม่มีวันที่นี้" }} />);

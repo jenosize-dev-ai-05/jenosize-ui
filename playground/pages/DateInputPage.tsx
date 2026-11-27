@@ -567,7 +567,7 @@ function ValidationPlayground() {
   return (
     <StoryPlayground
       title="Invalid date & the Field contract"
-      description="The field reports what it can see for itself — a day the month lacks, month 13, hour 25, a date outside min/max — keeps the digits as typed, says why, and emits null. Your form owns the rest (required, business rules), and its error wins over the field's own. Either way the one rule the whole Field family shares kicks in: a non-empty error implies invalid (red ring + aria-invalid + a red required asterisk) and the message replaces the hint."
+      description="The field reports what it can see for itself — a day the month lacks, month 13, hour 25, a date outside min/max — keeps the digits as typed, says why, and emits null. Your form owns the rest (required, business rules) — but while the field is reporting, ITS message wins, because your form only saw null (reword it with labels). Either way the one rule the whole Field family shares kicks in: a non-empty error implies invalid (red ring + aria-invalid + a red required asterisk) and the message replaces the hint."
       preview={
         <form
           noValidate

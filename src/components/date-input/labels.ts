@@ -19,7 +19,8 @@ export const DATE_INPUT_LABELS = {
   dayPeriod: "AM/PM",
   /**
    * The field's OWN errors — it reports what it cannot represent instead of rewriting it, and the
-   * digits stay as typed. A caller's own `error` still wins over all three.
+   * digits stay as typed. They win over a caller's `error` while they last (the caller only saw `null`), so this table is
+   * where an app rewords them.
    *
    * `invalidDate`: a date segment outside its range (day 32, month 13, a year that is not CE 1–9999)
    * or a day its month does not have (29/02/2027, 31/04).
