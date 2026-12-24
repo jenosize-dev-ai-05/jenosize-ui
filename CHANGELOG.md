@@ -1,5 +1,15 @@
 # Changelog
 
+## [v0.3.4](https://github.com/jenosize-dev-ai-05/jenosize-ui/compare/v0.3.3...v0.3.4) — 2026-12-24
+
+### Bug Fixes
+
+- **date-picker:** a typed row emptied to DD/MM/YYYY is a CLEARED value — Apply commits null, instant emits it ([472b6fe](https://github.com/jenosize-dev-ai-05/jenosize-ui/commit/472b6fe6c5b88c14ac7441d1cbaa097c8ef8fca0))
+
+### Build
+
+- **release:** every released version gets a GitHub Release — one renderer for it and the CHANGELOG ([410e1df](https://github.com/jenosize-dev-ai-05/jenosize-ui/commit/410e1dfbae45656ebe308797cf0ba6df2303ec04))
+
 ## v0.3.3 — 2026-11-27
 
 ### Bug Fixes
