@@ -181,6 +181,12 @@ export function DateRangePicker(props: DateRangePickerProps) {
     picker.setDraft({ ...picker.draft, [edge]: allowed });
     setMonth(edge === "start" ? allowed : (picker.draft.start ?? allowed));
   }
+  /** An EMPTIED row clears ITS end only (see `DatePicker`). Both emptied is `{ start: null, end: null }`,
+   *  the empty range; one emptied leaves the other, like the half-open state a single grid click makes
+   *  — both members are nullable for exactly that reason, so there is nothing to refuse. */
+  function onTypedCleared(edge: "start" | "end") {
+    picker.setDraft({ ...picker.draft, [edge]: null });
+  }
 
   /** A rail click fills both ends at once. Committed immediately under `commit="instant"` — a preset IS
    *  a complete answer, so there is no half-open state to wait through. */
@@ -286,6 +292,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                   value={picker.draft.start}
                   onValueChange={(next) => onTypedChange("start", next)}
                   onImpossibleChange={setStartImpossible}
+                  onCleared={() => onTypedCleared("start")}
                   format={dateInputFormat}
                   hasTime={hasTime}
                   era={era}
@@ -301,6 +308,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
                   value={picker.draft.end}
                   onValueChange={(next) => onTypedChange("end", next)}
                   onImpossibleChange={setEndImpossible}
+                  onCleared={() => onTypedCleared("end")}
                   format={dateInputFormat}
                   hasTime={hasTime}
                   era={era}

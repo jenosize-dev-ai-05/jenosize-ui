@@ -34,7 +34,7 @@ import {
   wrap,
 } from "./date-utils";
 import { DATE_INPUT_LABELS, type DateInputLabels } from "./labels";
-import { ImpossibleDateReport } from "./report";
+import { DateInputReport } from "./report";
 
 export type DateInputSize = "sm" | "md" | "lg";
 
@@ -268,12 +268,13 @@ export function DateInput(props: DateInputProps) {
 
   // A host that has to act on it (DatePicker disables Apply) hears about it through an internal
   // context — the public signal is the `null` value plus the invalid field, like `badInput`.
-  const report = React.useContext(ImpossibleDateReport);
+  const report = React.useContext(DateInputReport);
+  const onImpossibleChange = report?.onImpossibleChange ?? null;
   React.useEffect(() => {
-    if (report == null) return;
-    report(impossible);
-    return () => report(false);
-  }, [report, impossible]);
+    if (onImpossibleChange == null) return;
+    onImpossibleChange(impossible);
+    return () => onImpossibleChange(false);
+  }, [onImpossibleChange, impossible]);
 
   // Explicit ids for the hint/error so the SEGMENTS can be described by them — see the
   // `aria-describedby` note on the segment below, and `FieldFrameProps.messageId`.
@@ -312,6 +313,15 @@ export function DateInput(props: DateInputProps) {
     setParts(next);
     setRaw(nextRaw);
     onValueChange?.(isoOf(next, nextRaw));
+    // Emptying the whole date is a CLEARING, not an incomplete entry — but the value says `null`
+    // for both, so a wrapping picker hears the difference here (see `./report`). Date segments
+    // only: a datetime whose clock is still filled has no date to stand for either way.
+    if (report?.onCleared != null && cfg.hasDate && isDateEmpty(next, nextRaw) && !isDateEmpty(parts, raw)) report.onCleared();
+  }
+
+  /** Every rendered DATE segment holds nothing — neither a part nor a reported out-of-range entry. */
+  function isDateEmpty(p: DateParts, r: RawSegs): boolean {
+    return specs.filter(({ seg }) => DATE_SEG_NAMES.includes(seg)).every(({ seg }) => r[seg] == null && getDisp(seg, p, cfg) == null);
   }
 
   function focusSeg(index: number) {

@@ -30,7 +30,7 @@ import { cn } from "../../lib/cn";
 import { useLabels } from "../../lib/labels";
 import { Button } from "../button/Button";
 import { DateInput } from "../date-input/DateInput";
-import { ImpossibleDateReport } from "../date-input/report";
+import { DateInputReport } from "../date-input/report";
 import { type ControlSize, CONTROL_ICON } from "../field/control-size";
 import { CalendarIcon } from "../icons/core";
 
@@ -172,10 +172,13 @@ interface TypedRowProps {
    *  `null`, so the draft does not move and the picker must not Apply the old one under it. MUST be
    *  referentially stable (a `useState` setter): it is an effect dependency inside `DateInput`. */
   onImpossibleChange?: (impossible: boolean) => void;
+  /** Hears that the user emptied every date segment — the one `null` that IS a value, not a pause
+   *  mid-entry. The picker clears its draft end on it (see `date-input/report.ts`). */
+  onCleared?: () => void;
 }
 
 /** One `<DateInput>`, wired to a draft end. */
-export function TypedRow({ label, value, onValueChange, format, hasTime, era, size, min, max, onImpossibleChange }: TypedRowProps) {
+export function TypedRow({ label, value, onValueChange, format, hasTime, era, size, min, max, onImpossibleChange, onCleared }: TypedRowProps) {
   const input = (
     <DateInput
       size={size}
@@ -189,7 +192,9 @@ export function TypedRow({ label, value, onValueChange, format, hasTime, era, si
       leading={<CalendarIcon />}
     />
   );
-  const field = <ImpossibleDateReport.Provider value={onImpossibleChange ?? null}>{input}</ImpossibleDateReport.Provider>;
+  const field = (
+    <DateInputReport.Provider value={{ onImpossibleChange: onImpossibleChange ?? null, onCleared: onCleared ?? null }}>{input}</DateInputReport.Provider>
+  );
   // An unnamed row needs no wrapper: the segments name themselves and the popover names the whole
   // surface. A named one gets the group, because two identical segment triples ("Month, Day, Year"
   // twice) are indistinguishable without it.

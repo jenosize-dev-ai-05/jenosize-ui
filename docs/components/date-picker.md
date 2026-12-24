@@ -333,6 +333,15 @@ engine rather than configuring it.
 - **Seamless: no.** These are field-scale controls with their own popover, not something that embeds
   flush inside another control's add-on slot. There is no host box to defer to, and a grid inside an
   `<Input>` add-on is not a shape this library has.
+- **Emptying the typed row CLEARS.** Backspace through every date segment (`DD/MM/YYYY`) and the draft
+  is `null`: Apply commits `null` (`{ start: null, end: null }` when both range rows are emptied; one
+  row emptied leaves the other end, the same half-open shape a single grid click makes), `instant`
+  emits it on the keystroke that emptied the last segment, and the trigger goes back to its
+  placeholder. A **half-typed** row — one segment deleted to retype it — is still ignored, because the
+  field has not finished saying anything. The two look identical from outside (`<DateInput>` emits
+  `null` for both), so the row reports the clearing on a separate internal channel
+  (`date-input/report.ts`, beside the impossible-date report) rather than through a public prop. Before
+  0.3.4 both `null`s were dropped alike and Apply silently re-committed the old date.
 - **Bounds have two walls.** The typed row's `<DateInput>` reports a date outside `min`/`max`
   (`outOfRange`, see `docs/components/date-input.md`) and disables Apply; the grid's disabled matcher
   **plus** a draft-level guard still refuse an out-of-range or `disabledDates` day, because the field knows

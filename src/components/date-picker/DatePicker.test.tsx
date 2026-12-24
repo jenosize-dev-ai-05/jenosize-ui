@@ -35,6 +35,15 @@ const openPopover = async (user: ReturnType<typeof userEvent.setup>) => {
 const tokens = (el: Element | null | undefined) => (el?.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
 /** The rail button for a preset, re-read each time (its variant changes as the draft moves). */
 const railButton = (label: string) => screen.getByRole("button", { name: label });
+/** One segment of a typed row, within `scope` (a range row's `role="group"`, or the document). */
+const segment = (scope: ParentNode, name: string) => scope.querySelector<HTMLElement>(`[data-segment="${CSS.escape(name)}"]`)!;
+/** Backspace through every DATE segment of a typed row until it reads `DD/MM/YYYY`. */
+async function clearDate(user: ReturnType<typeof userEvent.setup>, scope: ParentNode) {
+  for (const name of ["day", "month", "year"]) {
+    await user.click(segment(scope, name));
+    await user.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}");
+  }
+}
 
 afterEach(() => {
   vi.useRealTimers();
@@ -577,6 +586,131 @@ describe("DatePicker — focus", () => {
     await user.click(other);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(trigger()).not.toHaveFocus();
+  });
+});
+
+describe("DatePicker — an EMPTIED typed row is a cleared value (0.3.4)", () => {
+  // 0.3.3 dropped every `null` from the typed row, so `DD/MM/YYYY` ＋ Apply closed the popover and kept
+  // the old date — no message, no commit. A half-typed row still emits `null` and must still be ignored;
+  // the row now reports the difference (`onCleared`, see `date-input/report.ts`).
+  it("confirm: emptied ＋ Apply commits `null`, the trigger shows its placeholder, and a reopen is empty", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<DatePicker label="D" commit="confirm" dateInputFormat="dd/MM/yyyy" defaultValue={AUG5} onValueChange={onValueChange} />);
+    await openPopover(user);
+    await clearDate(user, document);
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(trigger().textContent).toBe("Select date");
+
+    await openPopover(user);
+    expect(screen.getAllByRole("spinbutton").map((s) => s.getAttribute("aria-valuenow"))).toEqual([null, null, null]);
+    expect(document.querySelector("[data-selected]")).toBeNull();
+  });
+
+  it("instant: emptying the row emits `null` once, on the keystroke that emptied the last segment", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<DatePicker label="D" dateInputFormat="dd/MM/yyyy" defaultValue={AUG5} onValueChange={onValueChange} />);
+    await openPopover(user);
+    await clearDate(user, document);
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("a HALF-typed row is still ignored — deleting one segment to retype it never clears", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<DatePicker label="D" dateInputFormat="dd/MM/yyyy" defaultValue={AUG5} onValueChange={onValueChange} />);
+    await openPopover(user);
+    await user.click(segment(document, "day"));
+    await user.keyboard("{Backspace}{Backspace}");
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user.keyboard("12");
+    const committed = onValueChange.mock.calls.at(-1)?.[0] as Date;
+    expect([committed.getFullYear(), committed.getMonth(), committed.getDate()]).toEqual([2026, 7, 12]);
+  });
+
+  it("a picker that OPENS empty reports no clearing — `instant` must not commit `null` for nothing", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<DatePicker label="D" dateInputFormat="dd/MM/yyyy" onValueChange={onValueChange} />);
+    await openPopover(user);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("emptied, then Esc: nothing is committed and the old value is back on reopen", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(<DatePicker label="D" commit="confirm" dateInputFormat="dd/MM/yyyy" defaultValue={AUG5} onValueChange={onValueChange} />);
+    await openPopover(user);
+    await clearDate(user, document);
+    await user.keyboard("{Escape}");
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(trigger().textContent).toBe("Aug 5, 2026");
+  });
+
+  it("`required`: emptied ＋ Apply posts an EMPTY field — what the form layer's `required` rule rejects", async () => {
+    // The hidden input is `type="hidden"`, which the browser bars from constraint validation, so the
+    // requirement is enforced by `useForm` (`isEmpty` treats `null` as missing) — this proves the value
+    // it would see is gone, not that jsdom's `checkValidity()` says so.
+    const user = userEvent.setup();
+    render(
+      <form data-testid="f">
+        <DatePicker label="D" name="d" required commit="confirm" dateInputFormat="dd/MM/yyyy" defaultValue={AUG5} />
+      </form>
+    );
+    const posted = () => new FormData(screen.getByTestId("f") as HTMLFormElement).get("d");
+    expect(posted()).toBe("2026-08-05");
+    await openPopover(user);
+    await clearDate(user, document);
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(posted()).toBe("");
+    expect(document.querySelector<HTMLInputElement>('input[name="d"]')!.required).toBe(true);
+  });
+
+  it('era="be" with a clock: emptying the DATE segments clears, whatever the time segments hold', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    render(
+      <DatePicker
+        label="D"
+        era="be"
+        commit="confirm"
+        dateInputFormat="dd/MM/yyyy HH:mm"
+        defaultValue={new Date(2026, 7, 5, 14, 30)}
+        onValueChange={onValueChange}
+      />
+    );
+    await openPopover(user);
+    expect(screen.getAllByRole("spinbutton").map((s) => s.textContent)).toEqual(["05", "08", "2569", "14", "30"]);
+    await clearDate(user, document);
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    expect(trigger().textContent).toBe("Select date");
+  });
+
+  it("DateRangePicker: both rows emptied ＋ Apply commits the empty range; one row emptied leaves the other", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const AUG9 = new Date(2026, 7, 9);
+    render(<DateRangePicker label="R" commit="confirm" dateInputFormat="dd/MM/yyyy" defaultValue={{ start: AUG5, end: AUG9 }} onValueChange={onValueChange} />);
+    await openPopover(user);
+    const start = () => screen.getByRole("group", { name: "Start date" });
+    const end = () => screen.getByRole("group", { name: "End date" });
+
+    await clearDate(user, end());
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: AUG5, end: null });
+    expect(trigger().textContent).toBe("Aug 5, 2026 –");
+
+    await openPopover(user);
+    await clearDate(user, start());
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onValueChange).toHaveBeenLastCalledWith({ start: null, end: null });
+    expect(trigger().textContent).toBe("Select dates");
   });
 });
 

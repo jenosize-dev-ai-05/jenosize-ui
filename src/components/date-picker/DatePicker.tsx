@@ -223,8 +223,13 @@ export function DatePicker(props: DatePickerProps) {
    * every segment it renders is filled, so writing that through would deselect the grid on the first
    * digit and, under `commit="instant"`, fire `onValueChange(null)` two or three times per typed date.
    * Leaving the draft alone is also what keeps the field showing the digits already typed (`DateInput`
-   * advances its own display buffer even while controlled). Clearing a value is therefore the grid's
-   * job — click the selected day — or the caller's, via `value={null}`.
+   * advances its own display buffer even while controlled).
+   *
+   * **An EMPTIED field is a cleared value.** Its `null` looks exactly like the incomplete one, so the
+   * row says so separately (`onCleared`, fired from the keystroke that emptied the last date segment)
+   * and the draft goes to `null` — Apply then commits `null`, `instant` emits it at once. Before that
+   * channel existed, `DD/MM/YYYY` ＋ Apply closed the popover and kept the old date, with nothing to
+   * say it had (0.3.3). The grid — click the selected day — and `value={null}` still clear too.
    *
    * An out-of-bounds or disabled date is REFUSED rather than absorbed (see `clampToBounds`).
    */
@@ -239,6 +244,7 @@ export function DatePicker(props: DatePickerProps) {
     picker.setDraft(allowed);
     setMonth(allowed);
   }
+  const onTypedCleared = () => picker.setDraft(null);
 
   const printed = singleLabel(committed, displayFormat, locale, era);
 
@@ -372,6 +378,7 @@ export function DatePicker(props: DatePickerProps) {
                 value={picker.draft}
                 onValueChange={onTypedChange}
                 onImpossibleChange={setTypedImpossible}
+                onCleared={onTypedCleared}
                 format={dateInputFormat}
                 hasTime={hasTime}
                 era={era}
